@@ -1,0 +1,404 @@
+/* =========================
+   REGISTER PAGE
+========================= */
+
+.auth-page {
+    min-height: 100vh;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 40px;
+
+    background:
+        radial-gradient(
+            circle at top left,
+            #eff6ff,
+            transparent 40%
+        ),
+        radial-gradient(
+            circle at bottom right,
+            #f5f3ff,
+            transparent 40%
+        ),
+        #f8fafc;
+}
+
+
+/* =========================
+   MAIN CONTAINER
+========================= */
+
+.auth-container {
+    width: 100%;
+    max-width: 1050px;
+
+    display: grid;
+    grid-template-columns: 1fr 0.85fr;
+
+    background: white;
+
+    border-radius: 24px;
+
+    overflow: hidden;
+
+    box-shadow:
+        0 25px 60px rgba(37, 99, 235, 0.12);
+}
+
+
+/* =========================
+   LEFT SIDE
+========================= */
+
+.auth-intro {
+    padding: 60px;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+
+    background:
+        linear-gradient(
+            135deg,
+            #2563eb,
+            #7c3aed
+        );
+
+    color: white;
+}
+
+
+.auth-logo {
+    display: flex;
+    align-items: center;
+
+    gap: 10px;
+
+    font-size: 22px;
+    font-weight: 700;
+
+    margin-bottom: 55px;
+}
+
+.auth-logo i {
+    font-size: 28px;
+}
+
+
+.auth-intro h1 {
+    font-size: 46px;
+
+    line-height: 1.15;
+
+    margin-bottom: 22px;
+}
+
+
+.auth-intro h1 span {
+    display: block;
+
+    color: #ddd6fe;
+}
+
+
+.auth-intro > p {
+    max-width: 430px;
+
+    color: #e0e7ff;
+
+    font-size: 16px;
+
+    line-height: 1.8;
+
+    margin-bottom: 32px;
+}
+
+
+/* =========================
+   BENEFITS
+========================= */
+
+.auth-points {
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 16px;
+}
+
+
+.auth-points div {
+    display: flex;
+
+    align-items: center;
+
+    gap: 12px;
+
+    color: #f8fafc;
+
+    font-size: 15px;
+}
+
+
+.auth-points i {
+    color: #ddd6fe;
+
+    font-size: 17px;
+}
+
+
+/* =========================
+   REGISTER CARD
+========================= */
+
+.auth-card {
+    padding: 45px 50px;
+
+    display: flex;
+
+    flex-direction: column;
+
+    justify-content: center;
+}
+
+
+.auth-heading {
+    margin-bottom: 25px;
+}
+
+
+.auth-heading h2 {
+    font-size: 30px;
+
+    color: #1e293b;
+
+    margin-bottom: 7px;
+}
+
+
+.auth-heading p {
+    color: #64748b;
+
+    font-size: 14px;
+}
+
+
+/* =========================
+   INPUTS
+========================= */
+
+.auth-input {
+    margin-bottom: 15px;
+}
+
+
+.auth-input label {
+    display: block;
+
+    margin-bottom: 7px;
+
+    color: #334155;
+
+    font-size: 14px;
+
+    font-weight: 600;
+}
+
+
+.input-wrapper {
+    display: flex;
+
+    align-items: center;
+
+    gap: 12px;
+
+    padding: 11px 14px;
+
+    border: 1px solid #e2e8f0;
+
+    border-radius: 10px;
+
+    background: #f8fafc;
+
+    transition: 0.3s;
+}
+
+
+.input-wrapper i {
+    color: #7c3aed;
+
+    font-size: 15px;
+}
+
+
+.input-wrapper input,
+.input-wrapper select {
+    width: 100%;
+
+    border: none;
+
+    outline: none;
+
+    background: transparent;
+
+    color: #1e293b;
+
+    font-size: 14px;
+}
+
+
+.input-wrapper select {
+    cursor: pointer;
+}
+
+
+.input-wrapper:focus-within {
+    border-color: #7c3aed;
+
+    background: white;
+
+    box-shadow:
+        0 0 0 3px rgba(124, 58, 237, 0.08);
+}
+
+
+/* =========================
+   REGISTER BUTTON
+========================= */
+
+.auth-button {
+    width: 100%;
+
+    padding: 13px;
+
+    margin-top: 5px;
+
+    border: none;
+
+    border-radius: 10px;
+
+    background:
+        linear-gradient(
+            135deg,
+            #2563eb,
+            #7c3aed
+        );
+
+    color: white;
+
+    font-size: 15px;
+
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition: 0.3s;
+}
+
+
+.auth-button:hover {
+    transform: translateY(-2px);
+
+    box-shadow:
+        0 10px 22px rgba(124, 58, 237, 0.25);
+}
+
+
+/* =========================
+   DIVIDER
+========================= */
+
+.auth-divider {
+    display: flex;
+
+    align-items: center;
+
+    gap: 12px;
+
+    margin: 20px 0;
+}
+
+
+.auth-divider::before,
+.auth-divider::after {
+    content: "";
+
+    flex: 1;
+
+    height: 1px;
+
+    background: #e2e8f0;
+}
+
+
+.auth-divider span {
+    color: #94a3b8;
+
+    font-size: 11px;
+
+    font-weight: 600;
+}
+
+
+/* =========================
+   LOGIN LINK
+========================= */
+
+.auth-switch {
+    text-align: center;
+
+    color: #64748b;
+
+    font-size: 14px;
+}
+
+
+.auth-switch a {
+    color: #7c3aed;
+
+    font-weight: 600;
+
+    margin-left: 4px;
+}
+
+
+/* =========================
+   RESPONSIVE
+========================= */
+
+@media (max-width: 800px) {
+
+    .auth-page {
+        padding: 20px;
+    }
+
+    .auth-container {
+        grid-template-columns: 1fr;
+    }
+
+    .auth-intro {
+        padding: 40px;
+
+        text-align: center;
+    }
+
+    .auth-logo {
+        justify-content: center;
+
+        margin-bottom: 30px;
+    }
+
+    .auth-intro h1 {
+        font-size: 38px;
+    }
+
+    .auth-points {
+        align-items: center;
+    }
+
+    .auth-card {
+        padding: 40px 30px;
+    }
+}
