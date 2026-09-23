@@ -1,6 +1,55 @@
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import "./Register.css";
 
 function Register() {
+    const navigate = useNavigate();
+
+    const [fullName, setFullName] = useState("");
+    const [email, setEmail] = useState("");
+    const [username, setUsername] = useState("");
+    const [password, setPassword] = useState("");
+    const [role, setRole] = useState("");
+
+    const handleRegister = async (e) => {
+        e.preventDefault();
+
+        try {
+            const response = await fetch(
+                "http://localhost:5000/api/register",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        fullName,
+                        email,
+                        username,
+                        password,
+                        role
+                    })
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                alert(data.message);
+                return;
+            }
+
+            alert("Account created successfully!");
+
+            // Redirect to Login page after successful registration
+            navigate("/login");
+
+        } catch (error) {
+            console.error("Registration error:", error);
+            alert("Unable to connect to server.");
+        }
+    };
+
     return (
         <div className="auth-page">
 
@@ -45,7 +94,6 @@ function Register() {
 
                 </div>
 
-
                 {/* Right Side */}
                 <div className="auth-card">
 
@@ -54,7 +102,7 @@ function Register() {
                         <p>Join Smart Job Portal today</p>
                     </div>
 
-                    <form>
+                    <form onSubmit={handleRegister}>
 
                         {/* Full Name */}
                         <div className="auth-input">
@@ -66,11 +114,14 @@ function Register() {
                                 <input
                                     type="text"
                                     placeholder="Enter your full name"
+                                    value={fullName}
+                                    onChange={(e) =>
+                                        setFullName(e.target.value)
+                                    }
                                     required
                                 />
                             </div>
                         </div>
-
 
                         {/* Email */}
                         <div className="auth-input">
@@ -82,11 +133,14 @@ function Register() {
                                 <input
                                     type="email"
                                     placeholder="Enter your email"
+                                    value={email}
+                                    onChange={(e) =>
+                                        setEmail(e.target.value)
+                                    }
                                     required
                                 />
                             </div>
                         </div>
-
 
                         {/* Username */}
                         <div className="auth-input">
@@ -98,11 +152,14 @@ function Register() {
                                 <input
                                     type="text"
                                     placeholder="Create a username"
+                                    value={username}
+                                    onChange={(e) =>
+                                        setUsername(e.target.value)
+                                    }
                                     required
                                 />
                             </div>
                         </div>
-
 
                         {/* Password */}
                         <div className="auth-input">
@@ -114,11 +171,14 @@ function Register() {
                                 <input
                                     type="password"
                                     placeholder="Create a password"
+                                    value={password}
+                                    onChange={(e) =>
+                                        setPassword(e.target.value)
+                                    }
                                     required
                                 />
                             </div>
                         </div>
-
 
                         {/* Register As */}
                         <div className="auth-input">
@@ -127,12 +187,18 @@ function Register() {
                             <div className="input-wrapper">
                                 <i className="fa-solid fa-users"></i>
 
-                                <select required>
+                                <select
+                                    value={role}
+                                    onChange={(e) =>
+                                        setRole(e.target.value)
+                                    }
+                                    required
+                                >
                                     <option value="">
                                         Select your role
                                     </option>
 
-                                    <option value="jobseeker">
+                                    <option value="student">
                                         Job Seeker / Student
                                     </option>
 
@@ -142,7 +208,6 @@ function Register() {
                                 </select>
                             </div>
                         </div>
-
 
                         {/* Button */}
                         <button
@@ -154,11 +219,9 @@ function Register() {
 
                     </form>
 
-
                     <div className="auth-divider">
                         <span>OR</span>
                     </div>
-
 
                     <p className="auth-switch">
                         Already have an account?

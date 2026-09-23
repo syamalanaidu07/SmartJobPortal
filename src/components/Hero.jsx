@@ -22,11 +22,19 @@ function Hero() {
 
                 <div className="hero-buttons">
 
-                    <a href="#" className="primary-btn">
+                    {/* Anyone can find jobs */}
+                    <a
+                        href="/find-jobs"
+                        className="primary-btn"
+                    >
                         Find Jobs
                     </a>
 
-                    <a href="#" className="secondary-btn">
+                    {/* Recruiter login required */}
+                    <a
+                        href="/login?role=recruiter"
+                        className="secondary-btn"
+                    >
                         Post a Job
                     </a>
 

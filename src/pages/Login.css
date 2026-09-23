@@ -19,7 +19,7 @@
         ),
         radial-gradient(
             circle at bottom right,
-             #e0f2fe,
+            #e0f2fe,
             transparent 40%
         ),
         #f8fafc;
@@ -228,7 +228,8 @@
 }
 
 
-.input-wrapper input {
+.input-wrapper input,
+.input-wrapper select {
     width: 100%;
 
     border: none;
@@ -254,37 +255,59 @@
 
 
 /* =========================
-   OPTIONS
+   REMEMBER ME
 ========================= */
 
-.auth-options {
-    display: flex;
+.remember-me {
+    width: 100%;
 
-    justify-content: space-between;
+    margin: -4px 0 20px;
 
-    align-items: center;
-
-    margin: 5px 0 25px;
-
-    font-size: 13px;
-}
-
-
-.auth-options label {
     display: flex;
 
     align-items: center;
 
-    gap: 6px;
-
-    color: #64748b;
+    justify-content: flex-start;
 }
 
 
-.auth-options a {
-    color: #0d9488;
+.remember-me label {
+    display: flex !important;
 
-    font-weight: 600;
+    align-items: center !important;
+
+    justify-content: flex-start !important;
+
+    gap: 8px !important;
+
+    width: auto !important;
+
+    margin: 0 !important;
+
+    padding: 0 !important;
+
+    color: #64748b !important;
+
+    font-size: 14px !important;
+
+    font-weight: 500 !important;
+
+    cursor: pointer;
+}
+
+
+.remember-me input[type="checkbox"] {
+    width: 16px !important;
+
+    height: 16px !important;
+
+    margin: 0 !important;
+
+    padding: 0 !important;
+
+    cursor: pointer;
+
+    accent-color: #0d9488;
 }
 
 
@@ -317,6 +340,7 @@
 
 .auth-button:hover {
     background: #0f766e;
+
     transform: translateY(-2px);
 
     box-shadow:

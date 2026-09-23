@@ -113,13 +113,10 @@ function StudentDashboard() {
 
                     <nav>
 
-                        <Link
-                            to="/student-dashboard"
-                            className="sidebar-link active"
-                        >
-                            <i className="fa-solid fa-chart-line"></i>
-                            <span>Dashboard</span>
-                        </Link>
+                       <Link to="/student-dashboard" className="sidebar-link">
+                       <i className="fa-solid fa-gauge"></i>
+                       <span>Student Dashboard</span>
+                       </Link>
 
                         <Link
                             to="/student-profile"

@@ -1,0 +1,98 @@
+.recruiter-settings-page {
+    min-height: 100vh;
+    background: #f5f7fb;
+    padding: 35px;
+}
+
+.recruiter-settings-container {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.settings-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 25px;
+}
+
+.settings-header h1 {
+    margin: 0;
+    color: #222;
+}
+
+.settings-header p {
+    margin-top: 6px;
+    color: #666;
+}
+
+.back-btn {
+    padding: 10px 16px;
+    border: none;
+    border-radius: 8px;
+    background: #eeeeee;
+    color: #222;
+    cursor: pointer;
+    font-size: 14px;
+}
+
+.recruiter-settings-card {
+    background: white;
+    padding: 30px;
+    border-radius: 14px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #333;
+}
+
+.form-group input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 15px;
+    outline: none;
+}
+
+.form-group input:focus {
+    border-color: #0f766e;
+}
+
+.save-settings-btn {
+    width: 100%;
+    padding: 13px;
+    border: none;
+    border-radius: 8px;
+    background: #0f766e;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.save-settings-btn:hover {
+    opacity: 0.9;
+}
+
+@media (max-width: 700px) {
+
+    .recruiter-settings-page {
+        padding: 15px;
+    }
+
+    .settings-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+    }
+
+}

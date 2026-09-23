@@ -1,28 +1,107 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import "./StudentProfile.css";
 
 function StudentProfile() {
-    const savedProfile = JSON.parse(
-        localStorage.getItem("studentProfile")
+
+    const currentUser = JSON.parse(
+        localStorage.getItem("currentUser")
     );
 
-    const [profile, setProfile] = useState(
-        savedProfile || {
-            fullName: "",
-            email: "",
-            phone: "",
-            location: "",
-            college: "",
-            degree: "",
-            graduationYear: "",
-            skills: "",
-            resumeName: ""
-        }
-    );
+    const loggedInEmail = currentUser?.email || "";
+
+    const [profile, setProfile] = useState({
+        fullName: currentUser?.fullName || "",
+        email: loggedInEmail,
+        phone: "",
+        location: "",
+        college: "",
+        degree: "",
+        graduationYear: "",
+        skills: "",
+        resumeName: ""
+    });
 
     const [saved, setSaved] = useState(false);
+    const [loading, setLoading] = useState(true);
+
+    // =========================
+    // LOAD PROFILE FROM MONGODB
+    // =========================
+
+    useEffect(() => {
+
+        const loadProfile = async () => {
+
+            if (!loggedInEmail) {
+                setLoading(false);
+                return;
+            }
+
+            try {
+
+                const response = await fetch(
+                    `http://localhost:5000/api/profile/${encodeURIComponent(
+                        loggedInEmail
+                    )}`
+                );
+
+                if (response.ok) {
+
+                    const data = await response.json();
+
+                    setProfile({
+                        fullName: data.fullName || currentUser?.fullName || "",
+                        email: data.email || loggedInEmail,
+                        phone: data.phone || "",
+                        location: data.location || "",
+                        college: data.college || "",
+                        degree: data.degree || "",
+                        graduationYear: data.graduationYear || "",
+                        skills: data.skills || "",
+                        resumeName: data.resumeName || ""
+                    });
+
+                    // Backup in localStorage
+                    localStorage.setItem(
+                        "studentProfile",
+                        JSON.stringify(data)
+                    );
+                }
+
+            } catch (error) {
+
+                console.error(
+                    "Error loading profile:",
+                    error
+                );
+
+                // If MongoDB profile cannot be loaded,
+                // try localStorage backup
+
+                const savedProfile = JSON.parse(
+                    localStorage.getItem("studentProfile")
+                );
+
+                if (savedProfile) {
+                    setProfile(savedProfile);
+                }
+
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        loadProfile();
+
+    }, [loggedInEmail]);
+
+
+    // =========================
+    // HANDLE INPUT CHANGE
+    // =========================
 
     const handleChange = (e) => {
+
         setProfile({
             ...profile,
             [e.target.name]: e.target.value
@@ -31,10 +110,17 @@ function StudentProfile() {
         setSaved(false);
     };
 
+
+    // =========================
+    // HANDLE RESUME
+    // =========================
+
     const handleResumeChange = (e) => {
+
         const file = e.target.files[0];
 
         if (file) {
+
             setProfile({
                 ...profile,
                 resumeName: file.name
@@ -44,7 +130,13 @@ function StudentProfile() {
         }
     };
 
+
+    // =========================
+    // REMOVE RESUME
+    // =========================
+
     const removeResume = () => {
+
         setProfile({
             ...profile,
             resumeName: ""
@@ -53,54 +145,166 @@ function StudentProfile() {
         setSaved(false);
     };
 
-    const handleSave = (e) => {
+
+    // =========================
+    // SAVE PROFILE
+    // =========================
+
+    const handleSave = async (e) => {
+
         e.preventDefault();
 
-        localStorage.setItem(
-            "studentProfile",
-            JSON.stringify(profile)
-        );
+        try {
 
-        setSaved(true);
+            const response = await fetch(
+                "http://localhost:5000/api/profile",
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify(profile)
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+
+                alert(data.message || "Unable to save profile.");
+                return;
+            }
+
+            // Save backup locally
+            localStorage.setItem(
+                "studentProfile",
+                JSON.stringify(profile)
+            );
+
+            setSaved(true);
+
+        } catch (error) {
+
+            console.error(
+                "Profile save error:",
+                error
+            );
+
+            alert(
+                "Unable to connect to server. Please make sure the backend is running."
+            );
+        }
     };
 
+
+    // =========================
+    // LOADING
+    // =========================
+
+    if (loading) {
+
+        return (
+            <div className="profile-page">
+
+                <header className="profile-header">
+
+                    <div className="profile-logo">
+                        <i className="fa-solid fa-briefcase"></i>
+                        <span>Smart Job Portal</span>
+                    </div>
+
+                    <div className="profile-user">
+                        <i className="fa-solid fa-user"></i>
+                        <span>Student</span>
+                    </div>
+
+                </header>
+
+                <main className="profile-content">
+
+                    <div className="profile-title">
+                        <p>MY PROFILE</p>
+                        <h1>Student Profile</h1>
+                        <span>
+                            Loading your profile...
+                        </span>
+                    </div>
+
+                </main>
+
+            </div>
+        );
+    }
+
+
     return (
+
         <div className="profile-page">
 
             {/* Header */}
+
             <header className="profile-header">
+
                 <div className="profile-logo">
+
                     <i className="fa-solid fa-briefcase"></i>
-                    <span>Smart Job Portal</span>
+
+                    <span>
+                        Smart Job Portal
+                    </span>
+
                 </div>
 
                 <div className="profile-user">
+
                     <i className="fa-solid fa-user"></i>
-                    <span>Student</span>
+
+                    <span>
+                        Student
+                    </span>
+
                 </div>
+
             </header>
+
 
             <main className="profile-content">
 
                 {/* Page Title */}
+
                 <div className="profile-title">
-                    <p>MY PROFILE</p>
-                    <h1>Student Profile</h1>
+
+                    <p>
+                        MY PROFILE
+                    </p>
+
+                    <h1>
+                        Student Profile
+                    </h1>
+
                     <span>
                         Manage your personal and career information.
                     </span>
+
                 </div>
+
 
                 <form onSubmit={handleSave}>
 
                     {/* Profile Header Card */}
+
                     <section className="profile-card">
 
                         <div className="profile-avatar">
+
                             <i className="fa-solid fa-user"></i>
+
                         </div>
 
                         <div className="profile-basic">
+
                             <h2>
                                 {profile.fullName || "Student Name"}
                             </h2>
@@ -109,19 +313,27 @@ function StudentProfile() {
                                 {profile.email ||
                                     "student@example.com"}
                             </p>
+
                         </div>
 
                     </section>
 
+
                     {/* Personal Information */}
+
                     <section className="profile-section">
 
-                        <h2>Personal Information</h2>
+                        <h2>
+                            Personal Information
+                        </h2>
 
                         <div className="profile-form">
 
                             <div className="profile-field">
-                                <label>Full Name</label>
+
+                                <label>
+                                    Full Name
+                                </label>
 
                                 <input
                                     type="text"
@@ -130,10 +342,15 @@ function StudentProfile() {
                                     onChange={handleChange}
                                     placeholder="Enter your full name"
                                 />
+
                             </div>
 
+
                             <div className="profile-field">
-                                <label>Email</label>
+
+                                <label>
+                                    Email
+                                </label>
 
                                 <input
                                     type="email"
@@ -142,10 +359,15 @@ function StudentProfile() {
                                     onChange={handleChange}
                                     placeholder="Enter your email"
                                 />
+
                             </div>
 
+
                             <div className="profile-field">
-                                <label>Phone Number</label>
+
+                                <label>
+                                    Phone Number
+                                </label>
 
                                 <input
                                     type="tel"
@@ -154,10 +376,15 @@ function StudentProfile() {
                                     onChange={handleChange}
                                     placeholder="Enter your phone number"
                                 />
+
                             </div>
 
+
                             <div className="profile-field">
-                                <label>Location</label>
+
+                                <label>
+                                    Location
+                                </label>
 
                                 <input
                                     type="text"
@@ -166,20 +393,26 @@ function StudentProfile() {
                                     onChange={handleChange}
                                     placeholder="Enter your location"
                                 />
+
                             </div>
 
                         </div>
 
                     </section>
 
+
                     {/* Education */}
+
                     <section className="profile-section">
 
-                        <h2>Education</h2>
+                        <h2>
+                            Education
+                        </h2>
 
                         <div className="profile-form">
 
                             <div className="profile-field">
+
                                 <label>
                                     College / University
                                 </label>
@@ -191,10 +424,15 @@ function StudentProfile() {
                                     onChange={handleChange}
                                     placeholder="Enter college name"
                                 />
+
                             </div>
 
+
                             <div className="profile-field">
-                                <label>Degree</label>
+
+                                <label>
+                                    Degree
+                                </label>
 
                                 <input
                                     type="text"
@@ -203,10 +441,15 @@ function StudentProfile() {
                                     onChange={handleChange}
                                     placeholder="Enter your degree"
                                 />
+
                             </div>
 
+
                             <div className="profile-field">
-                                <label>Graduation Year</label>
+
+                                <label>
+                                    Graduation Year
+                                </label>
 
                                 <input
                                     type="text"
@@ -215,20 +458,27 @@ function StudentProfile() {
                                     onChange={handleChange}
                                     placeholder="Enter graduation year"
                                 />
+
                             </div>
 
                         </div>
 
                     </section>
 
+
                     {/* Skills */}
+
                     <section className="profile-section">
 
-                        <h2>Skills</h2>
+                        <h2>
+                            Skills
+                        </h2>
 
                         <div className="profile-field">
 
-                            <label>Enter your skills</label>
+                            <label>
+                                Enter your skills
+                            </label>
 
                             <input
                                 type="text"
@@ -246,37 +496,52 @@ function StudentProfile() {
 
                     </section>
 
+
                     {/* Resume */}
+
                     <section className="profile-section">
 
-                        <h2>Resume</h2>
+                        <h2>
+                            Resume
+                        </h2>
 
                         <p className="resume-description">
                             Upload your latest resume to help us
                             find suitable job opportunities for you.
                         </p>
 
+
                         <div className="resume-upload">
 
                             <div className="resume-icon">
+
                                 <i className="fa-solid fa-file-arrow-up"></i>
+
                             </div>
+
 
                             <div className="resume-info">
 
-                                <h3>Upload your resume</h3>
+                                <h3>
+                                    Upload your resume
+                                </h3>
 
                                 <p>
                                     PDF, DOC or DOCX files only
                                 </p>
 
+
                                 <label
                                     htmlFor="resume"
                                     className="choose-resume"
                                 >
+
                                     <i className="fa-solid fa-upload"></i>
+
                                     Choose Resume
+
                                 </label>
+
 
                                 <input
                                     id="resume"
@@ -290,8 +555,11 @@ function StudentProfile() {
 
                         </div>
 
+
                         {/* Selected Resume */}
+
                         {profile.resumeName && (
+
                             <div className="selected-resume">
 
                                 <div className="selected-resume-info">
@@ -299,6 +567,7 @@ function StudentProfile() {
                                     <i className="fa-solid fa-file-lines"></i>
 
                                     <div>
+
                                         <strong>
                                             {profile.resumeName}
                                         </strong>
@@ -306,32 +575,43 @@ function StudentProfile() {
                                         <span>
                                             Resume selected
                                         </span>
+
                                     </div>
 
                                 </div>
+
 
                                 <button
                                     type="button"
                                     className="remove-resume"
                                     onClick={removeResume}
                                 >
+
                                     <i className="fa-solid fa-trash"></i>
+
                                     Remove
+
                                 </button>
 
                             </div>
+
                         )}
 
                     </section>
 
+
                     {/* Save */}
+
                     <div className="profile-actions">
 
                         {saved && (
+
                             <span className="save-message">
                                 ✓ Profile saved successfully
                             </span>
+
                         )}
+
 
                         <button
                             type="submit"
@@ -345,6 +625,7 @@ function StudentProfile() {
                 </form>
 
             </main>
+
         </div>
     );
 }

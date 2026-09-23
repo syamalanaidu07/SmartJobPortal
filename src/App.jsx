@@ -20,6 +20,12 @@ import RecommendedJobs from "./pages/RecommendedJobs";
 import Applications from "./pages/Applications";
 import SavedJobs from "./pages/SavedJobs";
 import Settings from "./pages/Settings";
+import RecruiterDashboard from "./pages/RecruiterDashboard";
+import PostJob from "./pages/PostJob";
+import ManageJobs from "./pages/ManageJobs";
+import Applicants from "./pages/Applicants";
+import Shortlisted from "./pages/Shortlisted";
+import RecruiterSettings from "./pages/RecruiterSettings";
 
 import "./App.css";
 
@@ -79,6 +85,29 @@ function App() {
 <Route
     path="/settings"
     element={<Settings />}
+/><Route
+    path="/recruiter-dashboard"
+    element={<RecruiterDashboard />}
+/>
+<Route
+    path="/post-job"
+    element={<PostJob />}
+/>
+<Route
+    path="/manage-jobs"
+    element={<ManageJobs />}
+/>
+<Route
+    path="/applicants"
+    element={<Applicants />}
+/>
+<Route
+    path="/shortlisted"
+    element={<Shortlisted />}
+/>
+<Route
+    path="/recruiter-settings"
+    element={<RecruiterSettings />}
 />
 
             </Routes>
