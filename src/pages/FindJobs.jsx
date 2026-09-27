@@ -1,183 +1,159 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { API_URL } from "../api";
 import "./FindJobs.css";
 
 function FindJobs() {
     const navigate = useNavigate();
 
     const [jobs, setJobs] = useState([]);
-
     const [search, setSearch] = useState("");
     const [location, setLocation] = useState("All Locations");
     const [jobType, setJobType] = useState("All Types");
-
     const [savedJobs, setSavedJobs] = useState([]);
-
     const [currentUser, setCurrentUser] = useState(null);
 
+    // ==================================================
+    // FORMAT JOB DATE
+    // ==================================================
+
+    const formatJobDate = (createdAt) => {
+        if (!createdAt) {
+            return "Recently posted";
+        }
+
+        try {
+            return new Date(createdAt).toLocaleString("en-IN", {
+                timeZone: "Asia/Kolkata",
+                day: "2-digit",
+                month: "short",
+                year: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+                hour12: true
+            });
+        } catch (error) {
+            console.error("Date formatting error:", error);
+            return "Recently posted";
+        }
+    };
 
     // ==================================================
     // GET CURRENT USER
     // ==================================================
 
     useEffect(() => {
-
-        const userData =
-            localStorage.getItem("currentUser");
+        const userData = localStorage.getItem("currentUser");
 
         if (userData) {
-
             try {
-
-                const user =
-                    JSON.parse(userData);
-
+                const user = JSON.parse(userData);
                 setCurrentUser(user);
-
             } catch (error) {
-
-                console.error(
-                    "Invalid current user data:",
-                    error
-                );
-
+                console.error("Invalid current user data:", error);
             }
-
         }
-
     }, []);
 
-
     // ==================================================
-    // FETCH JOBS
+    // FETCH JOBS FROM MONGODB
     // ==================================================
 
     useEffect(() => {
-
         const fetchJobs = async () => {
-
             try {
+                const response = await fetch(
+                    `${API_URL}/api/jobs`
+                );
 
-                const response =
-                    await fetch(
-                        "http://localhost:5000/api/jobs"
-                    );
-
-                const data =
-                    await response.json();
+                const data = await response.json();
 
                 if (response.ok) {
+                    const formattedJobs = (data.jobs || []).map((job) => ({
+                        ...job,
 
-                    setJobs(
-                        data.jobs || []
-                    );
+                        id:
+                            job._id?.toString() ||
+                            job.id?.toString()
+                    }));
 
+                    setJobs(formattedJobs);
                 } else {
-
                     console.error(
                         "Failed to fetch jobs:",
                         data.message
                     );
-
                 }
-
             } catch (error) {
-
                 console.error(
                     "Error fetching jobs:",
                     error
                 );
-
             }
-
         };
 
         fetchJobs();
-
     }, []);
 
-
     // ==================================================
-    // FETCH SAVED JOBS FROM MONGODB
+    // FETCH SAVED JOBS
     // ==================================================
 
     useEffect(() => {
-
         const fetchSavedJobs = async () => {
-
             if (!currentUser?.email) {
                 return;
             }
 
             try {
+                const response = await fetch(
+                    `${API_URL}/api/saved-jobs/${encodeURIComponent(
+                        currentUser.email
+                    )}`
+                );
 
-                const response =
-                    await fetch(
-                        `http://localhost:5000/api/saved-jobs/${encodeURIComponent(
-                            currentUser.email
-                        )}`
-                    );
-
-                const data =
-                    await response.json();
+                const data = await response.json();
 
                 if (response.ok) {
-
                     const savedJobIds =
                         (data.savedJobs || []).map(
                             (savedJob) =>
-                                savedJob.jobId
+                                savedJob.jobId?.toString()
                         );
 
-                    setSavedJobs(
-                        savedJobIds
-                    );
-
+                    setSavedJobs(savedJobIds);
                 } else {
-
                     console.error(
                         "Failed to fetch saved jobs:",
                         data.message
                     );
-
                 }
-
             } catch (error) {
-
                 console.error(
                     "Error fetching saved jobs:",
                     error
                 );
-
             }
-
         };
 
         fetchSavedJobs();
-
     }, [currentUser]);
-
 
     // ==================================================
     // SAVE / REMOVE JOB
     // ==================================================
 
     const handleSaveJob = async (job) => {
-
         if (!currentUser) {
-
             alert(
                 "Please login as a student to save jobs."
             );
 
             navigate("/login");
-
             return;
         }
 
-
         if (currentUser.role !== "student") {
-
             alert(
                 "Please login as a student to save jobs."
             );
@@ -185,48 +161,38 @@ function FindJobs() {
             return;
         }
 
+        const jobId =
+            job._id?.toString() ||
+            job.id?.toString();
 
         const isAlreadySaved =
-            savedJobs.includes(job.id);
-
+            savedJobs.includes(jobId);
 
         try {
-
-            // ------------------------------------------
             // REMOVE SAVED JOB
-            // ------------------------------------------
-
             if (isAlreadySaved) {
+                const response = await fetch(
+                    `${API_URL}/api/saved-jobs`,
+                    {
+                        method: "DELETE",
 
-                const response =
-                    await fetch(
-                        "http://localhost:5000/api/saved-jobs",
-                        {
-                            method: "DELETE",
+                        headers: {
+                            "Content-Type":
+                                "application/json"
+                        },
 
-                            headers: {
-                                "Content-Type":
-                                    "application/json"
-                            },
-
-                            body: JSON.stringify({
-
-                                jobId: job.id,
-
-                                studentEmail:
-                                    currentUser.email
-
-                            })
-                        }
-                    );
-
+                        body: JSON.stringify({
+                            jobId: jobId,
+                            studentEmail:
+                                currentUser.email
+                        })
+                    }
+                );
 
                 const data =
                     await response.json();
 
-
                 if (!response.ok) {
-
                     alert(
                         data.message ||
                         "Failed to remove saved job."
@@ -235,56 +201,41 @@ function FindJobs() {
                     return;
                 }
 
-
                 setSavedJobs(
                     savedJobs.filter(
-                        (id) =>
-                            id !== job.id
+                        (id) => id !== jobId
                     )
                 );
-
 
                 alert(
                     "Job removed from saved jobs."
                 );
-
             }
 
-            // ------------------------------------------
             // SAVE JOB
-            // ------------------------------------------
-
             else {
+                const response = await fetch(
+                    `${API_URL}/api/saved-jobs`,
+                    {
+                        method: "POST",
 
-                const response =
-                    await fetch(
-                        "http://localhost:5000/api/saved-jobs",
-                        {
-                            method: "POST",
+                        headers: {
+                            "Content-Type":
+                                "application/json"
+                        },
 
-                            headers: {
-                                "Content-Type":
-                                    "application/json"
-                            },
-
-                            body: JSON.stringify({
-
-                                jobId: job.id,
-
-                                studentEmail:
-                                    currentUser.email
-
-                            })
-                        }
-                    );
-
+                        body: JSON.stringify({
+                            jobId: jobId,
+                            studentEmail:
+                                currentUser.email
+                        })
+                    }
+                );
 
                 const data =
                     await response.json();
 
-
                 if (!response.ok) {
-
                     alert(
                         data.message ||
                         "Failed to save job."
@@ -293,21 +244,16 @@ function FindJobs() {
                     return;
                 }
 
-
                 setSavedJobs([
                     ...savedJobs,
-                    job.id
+                    jobId
                 ]);
-
 
                 alert(
                     "Job saved successfully!"
                 );
-
             }
-
         } catch (error) {
-
             console.error(
                 "Saved job error:",
                 error
@@ -316,47 +262,36 @@ function FindJobs() {
             alert(
                 "Unable to update saved job. Please try again."
             );
-
         }
-
     };
-
 
     // ==================================================
     // APPLY FOR JOB
     // ==================================================
 
     const handleApplyJob = async (job) => {
-
         const currentUserData =
-            localStorage.getItem(
-                "currentUser"
-            );
+            localStorage.getItem("currentUser");
 
+        // ------------------------------------------
+        // CHECK LOGIN
+        // ------------------------------------------
 
         if (!currentUserData) {
-
             alert(
                 "Please login as a student to apply for this job."
             );
 
             navigate("/login");
-
             return;
         }
-
 
         let currentUser;
 
         try {
-
             currentUser =
-                JSON.parse(
-                    currentUserData
-                );
-
+                JSON.parse(currentUserData);
         } catch (error) {
-
             console.error(
                 "Invalid user data:",
                 error
@@ -371,32 +306,113 @@ function FindJobs() {
             );
 
             navigate("/login");
-
             return;
-
         }
 
+        // ------------------------------------------
+        // CHECK STUDENT ROLE
+        // ------------------------------------------
 
-        if (
-            currentUser.role !==
-            "student"
-        ) {
-
+        if (currentUser.role !== "student") {
             alert(
                 "Please login as a student to apply for jobs."
             );
 
-            navigate("/login");
+            return;
+        }
+
+        // ------------------------------------------
+        // GET JOB ID
+        // ------------------------------------------
+
+        const jobId =
+            job._id?.toString() ||
+            job.id?.toString();
+
+        // ------------------------------------------
+        // GET JOB DETAILS
+        // Supports multiple possible field names
+        // ------------------------------------------
+
+        const jobTitle =
+            job.title ||
+            job.jobTitle ||
+            job.position ||
+            "";
+
+        const company =
+            job.company ||
+            job.companyName ||
+            "";
+
+        const jobLocation =
+            job.location ||
+            job.jobLocation ||
+            "";
+
+        const studentEmail =
+            currentUser.email ||
+            "";
+
+        const studentName =
+            currentUser.fullName ||
+            currentUser.name ||
+            "";
+
+        // ------------------------------------------
+        // DEBUG INFORMATION
+        // ------------------------------------------
+
+        console.log(
+            "Applying for job:",
+            {
+                jobId,
+                jobTitle,
+                company,
+                jobLocation,
+                studentEmail,
+                studentName,
+                originalJob: job
+            }
+        );
+
+        // ------------------------------------------
+        // CHECK REQUIRED DETAILS
+        // ------------------------------------------
+
+        if (
+            !jobId ||
+            !jobTitle ||
+            !company ||
+            !jobLocation ||
+            !studentEmail
+        ) {
+            console.error(
+                "Missing application details:",
+                {
+                    jobId,
+                    jobTitle,
+                    company,
+                    jobLocation,
+                    studentEmail
+                }
+            );
+
+            alert(
+                "Required application details are missing."
+            );
 
             return;
         }
 
+        // ------------------------------------------
+        // SEND APPLICATION TO BACKEND
+        // ------------------------------------------
 
         try {
-
             const response =
                 await fetch(
-                    "http://localhost:5000/api/applications",
+                    `${API_URL}/api/applications`,
                     {
                         method: "POST",
 
@@ -406,35 +422,38 @@ function FindJobs() {
                         },
 
                         body: JSON.stringify({
+                            jobId: jobId,
 
-                            jobId: job.id,
-
-                            job: job.title,
+                            job: jobTitle,
 
                             company:
-                                job.company,
+                                company,
 
                             location:
-                                job.location,
+                                jobLocation,
 
                             studentEmail:
-                                currentUser.email,
+                                studentEmail,
 
                             studentName:
-                                currentUser.fullName
-
+                                studentName
                         })
-
                     }
                 );
-
 
             const data =
                 await response.json();
 
+            console.log(
+                "Application response:",
+                data
+            );
+
+            // --------------------------------------
+            // BACKEND ERROR
+            // --------------------------------------
 
             if (!response.ok) {
-
                 alert(
                     data.message ||
                     "Failed to submit application."
@@ -443,18 +462,17 @@ function FindJobs() {
                 return;
             }
 
+            // --------------------------------------
+            // SUCCESS
+            // --------------------------------------
 
             alert(
                 "Application submitted successfully!"
             );
 
-
-            navigate(
-                "/applications"
-            );
+            navigate("/applications");
 
         } catch (error) {
-
             console.error(
                 "Application submission error:",
                 error
@@ -463,78 +481,56 @@ function FindJobs() {
             alert(
                 "Unable to submit application. Please try again."
             );
-
         }
-
     };
-
 
     // ==================================================
     // FILTER JOBS
     // ==================================================
 
     const filteredJobs =
-        jobs.filter(
-            (job) => {
+        jobs.filter((job) => {
+            const searchText =
+                search.toLowerCase();
 
-                const searchText =
-                    search.toLowerCase();
+            const matchesSearch =
+                job.title
+                    ?.toLowerCase()
+                    .includes(searchText) ||
 
+                job.company
+                    ?.toLowerCase()
+                    .includes(searchText) ||
 
-                const matchesSearch =
-                    job.title
-                        ?.toLowerCase()
-                        .includes(
-                            searchText
-                        ) ||
-
-                    job.company
-                        ?.toLowerCase()
-                        .includes(
-                            searchText
-                        ) ||
-
-                    job.skills?.some(
-                        (skill) =>
-                            skill
-                                .toLowerCase()
-                                .includes(
-                                    searchText
-                                )
-                    );
-
-
-                const matchesLocation =
-                    location ===
-                        "All Locations" ||
-                    job.location ===
-                        location;
-
-
-                const matchesType =
-                    jobType ===
-                        "All Types" ||
-                    job.type ===
-                        jobType;
-
-
-                return (
-                    matchesSearch &&
-                    matchesLocation &&
-                    matchesType
+                job.skills?.some((skill) =>
+                    skill
+                        .toLowerCase()
+                        .includes(searchText)
                 );
 
-            }
-        );
+            const matchesLocation =
+                location === "All Locations" ||
+                job.location === location;
 
+            const matchesType =
+                jobType === "All Types" ||
+                job.type === jobType;
+
+            return (
+                matchesSearch &&
+                matchesLocation &&
+                matchesType
+            );
+        });
 
     // ==================================================
     // UI
     // ==================================================
 
     return (
-
         <div className="find-jobs-page">
+
+            {/* HEADER */}
 
             <header className="find-jobs-header">
 
@@ -548,22 +544,22 @@ function FindJobs() {
 
                 </div>
 
-
                 <Link
                     to="/student-dashboard"
                     className="back-dashboard"
                 >
-
                     <i className="fa-solid fa-arrow-left"></i>
 
                     Dashboard
-
                 </Link>
 
             </header>
 
+            {/* MAIN */}
 
             <main className="find-jobs-content">
+
+                {/* TITLE */}
 
                 <div className="find-jobs-title">
 
@@ -582,6 +578,7 @@ function FindJobs() {
 
                 </div>
 
+                {/* SEARCH BOX */}
 
                 <section className="job-search-box">
 
@@ -601,7 +598,6 @@ function FindJobs() {
                         />
 
                     </div>
-
 
                     <div className="filter-input">
 
@@ -640,7 +636,6 @@ function FindJobs() {
 
                     </div>
 
-
                     <div className="filter-input">
 
                         <i className="fa-solid fa-briefcase"></i>
@@ -672,6 +667,7 @@ function FindJobs() {
 
                 </section>
 
+                {/* RESULTS HEADER */}
 
                 <div className="results-header">
 
@@ -689,153 +685,153 @@ function FindJobs() {
 
                 </div>
 
+                {/* JOB LIST */}
 
                 <section className="find-jobs-list">
 
                     {filteredJobs.length > 0 ? (
 
-                        filteredJobs.map(
-                            (job) => (
+                        filteredJobs.map((job) => (
 
-                                <article
-                                    className="find-job-card"
-                                    key={job.id}
-                                >
+                            <article
+                                className="find-job-card"
+                                key={job.id}
+                            >
 
-                                    <div className="find-job-icon">
+                                {/* COMPANY ICON */}
 
-                                        <i className="fa-solid fa-building"></i>
+                                <div className="find-job-icon">
 
-                                    </div>
+                                    <i className="fa-solid fa-building"></i>
 
+                                </div>
 
-                                    <div className="find-job-details">
+                                {/* JOB DETAILS */}
 
-                                        <div className="job-title-row">
+                                <div className="find-job-details">
 
-                                            <div>
+                                    <div className="job-title-row">
 
-                                                <h3>
-                                                    {job.title}
-                                                </h3>
+                                        <div>
 
-                                                <p className="company-name">
-                                                    {job.company}
-                                                </p>
+                                            <h3>
+                                                {job.title}
+                                            </h3>
 
-                                            </div>
-
-                                        </div>
-
-
-                                        <div className="find-job-meta">
-
-                                            <span>
-
-                                                <i className="fa-solid fa-location-dot"></i>
-
-                                                {job.location}
-
-                                            </span>
-
-
-                                            <span>
-
-                                                <i className="fa-solid fa-clock"></i>
-
-                                                {job.type}
-
-                                            </span>
-
-
-                                            <span>
-
-                                                <i className="fa-solid fa-indian-rupee-sign"></i>
-
-                                                {job.salary}
-
-                                            </span>
-
-                                        </div>
-
-
-                                        <div className="find-job-skills">
-
-                                            {job.skills?.map(
-                                                (
-                                                    skill,
-                                                    index
-                                                ) => (
-
-                                                    <span
-                                                        key={index}
-                                                    >
-                                                        {skill}
-                                                    </span>
-
-                                                )
-                                            )}
+                                            <p className="company-name">
+                                                {job.company}
+                                            </p>
 
                                         </div>
 
                                     </div>
 
+                                    <div className="find-job-meta">
 
-                                    <div className="find-job-actions">
+                                        <span>
 
-                                        <span className="posted-date">
+                                            <i className="fa-solid fa-location-dot"></i>
 
-                                            {job.posted}
+                                            {job.location}
 
                                         </span>
 
+                                        <span>
 
-                                        <button
-                                            className={`save-job-btn ${
-                                                savedJobs.includes(
-                                                    job.id
-                                                )
-                                                    ? "saved"
-                                                    : ""
-                                            }`}
-                                            onClick={() =>
-                                                handleSaveJob(
-                                                    job
-                                                )
-                                            }
-                                        >
+                                            <i className="fa-solid fa-clock"></i>
 
-                                            <i
-                                                className={
-                                                    savedJobs.includes(
-                                                        job.id
-                                                    )
-                                                        ? "fa-solid fa-bookmark"
-                                                        : "fa-regular fa-bookmark"
-                                                }
-                                            ></i>
+                                            {job.type}
 
-                                        </button>
+                                        </span>
 
+                                        <span>
 
-                                        <button
-                                            className="apply-btn"
-                                            onClick={() =>
-                                                handleApplyJob(
-                                                    job
-                                                )
-                                            }
-                                        >
-                                            Apply Now
-                                        </button>
+                                            <i className="fa-solid fa-indian-rupee-sign"></i>
+
+                                            {job.salary}
+                                        </span>
 
                                     </div>
 
-                                </article>
+                                    <div className="find-job-skills">
 
-                            )
+                                        {job.skills?.map(
+                                            (skill, index) => (
 
-                        )
+                                                <span
+                                                    key={index}
+                                                >
+                                                    {skill}
+                                                </span>
+
+                                            )
+                                        )}
+
+                                    </div>
+
+                                </div>
+
+                                {/* ACTIONS */}
+
+                                <div className="find-job-actions">
+
+                                    <span className="posted-date">
+
+                                        Posted:{" "}
+
+                                        {formatJobDate(
+                                            job.createdAt
+                                        )}
+
+                                    </span>
+
+                                    {/* SAVE */}
+
+                                    <button
+                                        className={`save-job-btn ${
+                                            savedJobs.includes(
+                                                job.id
+                                            )
+                                                ? "saved"
+                                                : ""
+                                        }`}
+                                        onClick={() =>
+                                            handleSaveJob(
+                                                job
+                                            )
+                                        }
+                                    >
+
+                                        <i
+                                            className={
+                                                savedJobs.includes(
+                                                    job.id
+                                                )
+                                                    ? "fa-solid fa-bookmark"
+                                                    : "fa-regular fa-bookmark"
+                                            }
+                                        ></i>
+
+                                    </button>
+
+                                    {/* APPLY */}
+
+                                    <button
+                                        className="apply-btn"
+                                        onClick={() =>
+                                            handleApplyJob(
+                                                job
+                                            )
+                                        }
+                                    >
+                                        Apply Now
+                                    </button>
+
+                                </div>
+
+                            </article>
+
+                        ))
 
                     ) : (
 
@@ -860,9 +856,7 @@ function FindJobs() {
             </main>
 
         </div>
-
     );
-
 }
 
 export default FindJobs;

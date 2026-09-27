@@ -1,0 +1,1 @@
+export const API_URL = "https://smart-job-portal-backend-2026.onrender.com";
