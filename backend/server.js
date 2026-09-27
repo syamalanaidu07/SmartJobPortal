@@ -539,6 +539,7 @@ app.post("/api/applications", async (req, res) => {
             studentName
         } = req.body;
 
+        // Check required details
         if (
             !jobId ||
             !job ||
@@ -548,11 +549,11 @@ app.post("/api/applications", async (req, res) => {
         ) {
             return res.status(400).json({
                 success: false,
-                message:
-                    "Required application details are missing."
+                message: "Please login as a student to apply for this job."
             });
         }
 
+        // Check if the student already applied
         const existingApplication = await db
             .collection("applications")
             .findOne({
@@ -563,11 +564,11 @@ app.post("/api/applications", async (req, res) => {
         if (existingApplication) {
             return res.status(400).json({
                 success: false,
-                message:
-                    "You have already applied for this job."
+                message: "You have already applied for this job."
             });
         }
 
+        // Create application
         const application = {
             jobId,
             job,
@@ -579,31 +580,30 @@ app.post("/api/applications", async (req, res) => {
             status: "Applied"
         };
 
+        // Save application in MongoDB
         const result = await db
             .collection("applications")
             .insertOne(application);
 
-        res.status(201).json({
+        return res.status(201).json({
             success: true,
-            message:
-                "Application submitted successfully!",
+            message: "Application submitted successfully!",
             application: {
                 _id: result.insertedId,
                 ...application
             }
         });
+
     } catch (error) {
         console.error("Application error:", error);
 
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
-            message:
-                "Failed to submit application.",
+            message: "Failed to submit application.",
             error: error.message
         });
     }
 });
-
 // ==================================================
 // GET STUDENT APPLICATIONS
 // ==================================================
