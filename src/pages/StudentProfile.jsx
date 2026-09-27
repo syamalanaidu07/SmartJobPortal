@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { API_URL } from "../api";
 import "./StudentProfile.css";
 
 function StudentProfile() {
@@ -40,7 +41,7 @@ function StudentProfile() {
             try {
 
                 const response = await fetch(
-                    `http://localhost:5000/api/profile/${encodeURIComponent(
+                    `${API_URL}/api/profile/${encodeURIComponent(
                         loggedInEmail
                     )}`
                 );
@@ -49,22 +50,52 @@ function StudentProfile() {
 
                     const data = await response.json();
 
+                    const savedProfile =
+                        data.profile || data;
+
                     setProfile({
-                        fullName: data.fullName || currentUser?.fullName || "",
-                        email: data.email || loggedInEmail,
-                        phone: data.phone || "",
-                        location: data.location || "",
-                        college: data.college || "",
-                        degree: data.degree || "",
-                        graduationYear: data.graduationYear || "",
-                        skills: data.skills || "",
-                        resumeName: data.resumeName || ""
+                        fullName:
+                            savedProfile.fullName ||
+                            currentUser?.fullName ||
+                            "",
+
+                        email:
+                            savedProfile.email ||
+                            loggedInEmail,
+
+                        phone:
+                            savedProfile.phone ||
+                            "",
+
+                        location:
+                            savedProfile.location ||
+                            "",
+
+                        college:
+                            savedProfile.college ||
+                            "",
+
+                        degree:
+                            savedProfile.degree ||
+                            "",
+
+                        graduationYear:
+                            savedProfile.graduationYear ||
+                            "",
+
+                        skills:
+                            savedProfile.skills ||
+                            "",
+
+                        resumeName:
+                            savedProfile.resumeName ||
+                            ""
                     });
 
                     // Backup in localStorage
                     localStorage.setItem(
                         "studentProfile",
-                        JSON.stringify(data)
+                        JSON.stringify(savedProfile)
                     );
                 }
 
@@ -78,16 +109,21 @@ function StudentProfile() {
                 // If MongoDB profile cannot be loaded,
                 // try localStorage backup
 
-                const savedProfile = JSON.parse(
-                    localStorage.getItem("studentProfile")
-                );
+                const savedProfile =
+                    JSON.parse(
+                        localStorage.getItem(
+                            "studentProfile"
+                        )
+                    );
 
                 if (savedProfile) {
                     setProfile(savedProfile);
                 }
 
             } finally {
+
                 setLoading(false);
+
             }
         };
 
@@ -157,23 +193,29 @@ function StudentProfile() {
         try {
 
             const response = await fetch(
-                "http://localhost:5000/api/profile",
+                `${API_URL}/api/profile`,
                 {
                     method: "POST",
 
                     headers: {
-                        "Content-Type": "application/json"
+                        "Content-Type":
+                            "application/json"
                     },
 
                     body: JSON.stringify(profile)
                 }
             );
 
-            const data = await response.json();
+            const data =
+                await response.json();
 
             if (!response.ok) {
 
-                alert(data.message || "Unable to save profile.");
+                alert(
+                    data.message ||
+                    "Unable to save profile."
+                );
+
                 return;
             }
 
@@ -211,13 +253,23 @@ function StudentProfile() {
                 <header className="profile-header">
 
                     <div className="profile-logo">
+
                         <i className="fa-solid fa-briefcase"></i>
-                        <span>Smart Job Portal</span>
+
+                        <span>
+                            Smart Job Portal
+                        </span>
+
                     </div>
 
                     <div className="profile-user">
+
                         <i className="fa-solid fa-user"></i>
-                        <span>Student</span>
+
+                        <span>
+                            Student
+                        </span>
+
                     </div>
 
                 </header>
@@ -225,11 +277,19 @@ function StudentProfile() {
                 <main className="profile-content">
 
                     <div className="profile-title">
-                        <p>MY PROFILE</p>
-                        <h1>Student Profile</h1>
+
+                        <p>
+                            MY PROFILE
+                        </p>
+
+                        <h1>
+                            Student Profile
+                        </h1>
+
                         <span>
                             Loading your profile...
                         </span>
+
                     </div>
 
                 </main>
@@ -306,12 +366,17 @@ function StudentProfile() {
                         <div className="profile-basic">
 
                             <h2>
-                                {profile.fullName || "Student Name"}
+                                {
+                                    profile.fullName ||
+                                    "Student Name"
+                                }
                             </h2>
 
                             <p>
-                                {profile.email ||
-                                    "student@example.com"}
+                                {
+                                    profile.email ||
+                                    "student@example.com"
+                                }
                             </p>
 
                         </div>
@@ -506,8 +571,10 @@ function StudentProfile() {
                         </h2>
 
                         <p className="resume-description">
+
                             Upload your latest resume to help us
                             find suitable job opportunities for you.
+
                         </p>
 
 
@@ -607,7 +674,9 @@ function StudentProfile() {
                         {saved && (
 
                             <span className="save-message">
+
                                 ✓ Profile saved successfully
+
                             </span>
 
                         )}
@@ -617,7 +686,9 @@ function StudentProfile() {
                             type="submit"
                             className="save-profile"
                         >
+
                             Save Profile
+
                         </button>
 
                     </div>

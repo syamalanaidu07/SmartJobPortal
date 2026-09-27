@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { API_URL } from "../api";
 import "./Applications.css";
 
 function Applications() {
@@ -36,7 +37,7 @@ function Applications() {
 
                 const response =
                     await fetch(
-                        `http://localhost:5000/api/applications/${encodeURIComponent(
+                        `${API_URL}/api/applications/${encodeURIComponent(
                             currentUser.email
                         )}`
                     );

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import "./StudentDashboard.css";
+import { API_URL } from "../api";
 
 function StudentDashboard() {
     const navigate = useNavigate();
@@ -8,83 +9,184 @@ function StudentDashboard() {
     const [profile, setProfile] = useState({
         fullName: "",
         email: "",
+        college: "",
+        degree: "",
+        graduationYear: "",
+        location: "",
+        phone: "",
+        resumeName: "",
         skills: ""
     });
 
     const [applications, setApplications] = useState([]);
     const [savedJobs, setSavedJobs] = useState([]);
+    const [recommendedJobs, setRecommendedJobs] = useState([]);
+    const [profileViews, setProfileViews] = useState(0);
+    const [loading, setLoading] = useState(true);
+
+    const currentUser = JSON.parse(
+        localStorage.getItem("currentUser") || "null"
+    );
+
+    const studentEmail =
+        currentUser?.email ||
+        currentUser?.user?.email ||
+        "";
+
+    const studentName =
+        profile.fullName ||
+        currentUser?.fullName ||
+        currentUser?.user?.fullName ||
+        "Student";
 
     useEffect(() => {
-        // Load student profile
-        const savedProfile = localStorage.getItem("studentProfile");
-
-        if (savedProfile) {
-            setProfile(JSON.parse(savedProfile));
+        if (!studentEmail) {
+            setLoading(false);
+            return;
         }
 
-        // Load applications
-        const savedApplications =
-            localStorage.getItem("applications");
+        const fetchDashboardData = async () => {
+            try {
+                // FETCH PROFILE
+                const profileResponse = await fetch(
+                    `${API_URL}/api/profile/${encodeURIComponent(
+                        studentEmail
+                    )}`
+                );
 
-        if (savedApplications) {
-            setApplications(JSON.parse(savedApplications));
-        }
+                if (profileResponse.ok) {
+                    const profileData =
+                        await profileResponse.json();
 
-        // Load saved jobs
-        const savedJobsData =
-            localStorage.getItem("savedJobs");
+                    if (profileData.profile) {
+                        setProfile(profileData.profile);
+                    }
+                }
 
-        if (savedJobsData) {
-            setSavedJobs(JSON.parse(savedJobsData));
-        }
-    }, []);
+                // FETCH APPLICATIONS
+                const applicationsResponse = await fetch(
+                    `${API_URL}/api/applications/${encodeURIComponent(
+                        studentEmail
+                    )}`
+                );
 
-    const studentName = profile.fullName || "Student";
+                if (applicationsResponse.ok) {
+                    const applicationsData =
+                        await applicationsResponse.json();
 
-    // Calculate shortlisted applications
-    const shortlistedCount = applications.filter(
-        (application) =>
-            application.status === "Shortlisted"
-    ).length;
+                    setApplications(
+                        applicationsData.applications || []
+                    );
+                }
 
-    const recommendedJobs = [
-        {
-            title: "Software Developer",
-            company: "Infosys",
-            location: "Hyderabad",
-            type: "Full Time",
-            skills: "Java, React, JavaScript"
-        },
-        {
-            title: "Data Analyst",
-            company: "TCS",
-            location: "Hyderabad",
-            type: "Full Time",
-            skills: "Python, SQL, Tableau"
-        },
-        {
-            title: "Python Developer",
-            company: "Wipro",
-            location: "Bangalore",
-            type: "Full Time",
-            skills: "Python, Flask, SQL"
-        }
-    ];
+                // FETCH SAVED JOBS
+                const savedResponse = await fetch(
+                    `${API_URL}/api/saved-jobs/${encodeURIComponent(
+                        studentEmail
+                    )}`
+                );
+
+                if (savedResponse.ok) {
+                    const savedData =
+                        await savedResponse.json();
+
+                    setSavedJobs(
+                        savedData.savedJobs || []
+                    );
+                }
+
+                // FETCH JOBS
+                const jobsResponse = await fetch(
+                    `${API_URL}/api/jobs`
+                );
+
+                if (jobsResponse.ok) {
+                    const jobsData =
+                        await jobsResponse.json();
+
+                    setRecommendedJobs(
+                        (jobsData.jobs || []).slice(0, 3)
+                    );
+                }
+
+                // PROFILE VIEWS
+                setProfileViews(0);
+
+            } catch (error) {
+                console.error(
+                    "Dashboard data error:",
+                    error
+                );
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchDashboardData();
+
+    }, [studentEmail]);
+
+    const shortlistedCount =
+        applications.filter(
+            (application) =>
+                application.status === "Shortlisted"
+        ).length;
+
+    const calculateProfileCompletion = () => {
+        const fields = [
+            profile.fullName,
+            profile.email,
+            profile.college,
+            profile.degree,
+            profile.graduationYear,
+            profile.location,
+            profile.phone,
+            profile.resumeName,
+            profile.skills
+        ];
+
+        const completedFields = fields.filter(
+            (field) =>
+                field !== undefined &&
+                field !== null &&
+                String(field).trim() !== ""
+        ).length;
+
+        return Math.round(
+            (completedFields / fields.length) * 100
+        );
+    };
+
+    const profileCompletion =
+        calculateProfileCompletion();
+
+    if (loading) {
+        return (
+            <div className="student-dashboard">
+                <div className="dashboard-content">
+                    <h2>
+                        Loading dashboard...
+                    </h2>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="student-dashboard">
 
-            {/* Header */}
             <header className="dashboard-header">
 
                 <div className="dashboard-logo">
                     <i className="fa-solid fa-briefcase"></i>
-                    <span>Smart Job Portal</span>
+
+                    <span>
+                        Smart Job Portal
+                    </span>
                 </div>
 
                 <div className="dashboard-user">
 
-                    {/* Profile Icon */}
                     <div
                         className="user-avatar"
                         onClick={() =>
@@ -96,34 +198,47 @@ function StudentDashboard() {
                     </div>
 
                     <div className="user-info">
-                        <strong>{studentName}</strong>
-                        <span>Student</span>
+
+                        <strong>
+                            {studentName}
+                        </strong>
+
+                        <span>
+                            Student
+                        </span>
+
                     </div>
 
                 </div>
 
             </header>
 
-
-            {/* Dashboard Layout */}
             <div className="dashboard-layout">
 
-                {/* Sidebar */}
                 <aside className="dashboard-sidebar">
 
                     <nav>
 
-                       <Link to="/student-dashboard" className="sidebar-link">
-                       <i className="fa-solid fa-gauge"></i>
-                       <span>Student Dashboard</span>
-                       </Link>
+                        <Link
+                            to="/student-dashboard"
+                            className="sidebar-link"
+                        >
+                            <i className="fa-solid fa-gauge"></i>
+
+                            <span>
+                                Student Dashboard
+                            </span>
+                        </Link>
 
                         <Link
                             to="/student-profile"
                             className="sidebar-link"
                         >
                             <i className="fa-solid fa-user"></i>
-                            <span>My Profile</span>
+
+                            <span>
+                                My Profile
+                            </span>
                         </Link>
 
                         <Link
@@ -131,7 +246,10 @@ function StudentDashboard() {
                             className="sidebar-link"
                         >
                             <i className="fa-solid fa-magnifying-glass"></i>
-                            <span>Find Jobs</span>
+
+                            <span>
+                                Find Jobs
+                            </span>
                         </Link>
 
                         <Link
@@ -139,7 +257,10 @@ function StudentDashboard() {
                             className="sidebar-link"
                         >
                             <i className="fa-solid fa-wand-magic-sparkles"></i>
-                            <span>Recommended Jobs</span>
+
+                            <span>
+                                Recommended Jobs
+                            </span>
                         </Link>
 
                         <Link
@@ -147,7 +268,10 @@ function StudentDashboard() {
                             className="sidebar-link"
                         >
                             <i className="fa-solid fa-file-lines"></i>
-                            <span>My Applications</span>
+
+                            <span>
+                                My Applications
+                            </span>
                         </Link>
 
                         <Link
@@ -155,7 +279,10 @@ function StudentDashboard() {
                             className="sidebar-link"
                         >
                             <i className="fa-solid fa-bookmark"></i>
-                            <span>Saved Jobs</span>
+
+                            <span>
+                                Saved Jobs
+                            </span>
                         </Link>
 
                         <Link
@@ -163,13 +290,14 @@ function StudentDashboard() {
                             className="sidebar-link"
                         >
                             <i className="fa-solid fa-gear"></i>
-                            <span>Settings</span>
+
+                            <span>
+                                Settings
+                            </span>
                         </Link>
 
                     </nav>
 
-
-                    {/* Logout */}
                     <div className="sidebar-bottom">
 
                         <Link
@@ -177,18 +305,18 @@ function StudentDashboard() {
                             className="sidebar-link logout-link"
                         >
                             <i className="fa-solid fa-right-from-bracket"></i>
-                            <span>Logout</span>
+
+                            <span>
+                                Logout
+                            </span>
                         </Link>
 
                     </div>
 
                 </aside>
 
-
-                {/* Main Content */}
                 <main className="dashboard-content">
 
-                    {/* Welcome */}
                     <section className="dashboard-welcome">
 
                         <div>
@@ -214,11 +342,8 @@ function StudentDashboard() {
 
                     </section>
 
-
-                    {/* Statistics */}
                     <section className="dashboard-stats">
 
-                        {/* Applications */}
                         <div className="stat-card">
 
                             <div className="stat-icon">
@@ -226,7 +351,10 @@ function StudentDashboard() {
                             </div>
 
                             <div>
-                                <span>Applications</span>
+                                <span>
+                                    Applications
+                                </span>
+
                                 <strong>
                                     {applications.length}
                                 </strong>
@@ -234,8 +362,6 @@ function StudentDashboard() {
 
                         </div>
 
-
-                        {/* Saved Jobs */}
                         <div className="stat-card">
 
                             <div className="stat-icon">
@@ -243,7 +369,10 @@ function StudentDashboard() {
                             </div>
 
                             <div>
-                                <span>Saved Jobs</span>
+                                <span>
+                                    Saved Jobs
+                                </span>
+
                                 <strong>
                                     {savedJobs.length}
                                 </strong>
@@ -251,8 +380,6 @@ function StudentDashboard() {
 
                         </div>
 
-
-                        {/* Shortlisted */}
                         <div className="stat-card">
 
                             <div className="stat-icon">
@@ -260,7 +387,10 @@ function StudentDashboard() {
                             </div>
 
                             <div>
-                                <span>Shortlisted</span>
+                                <span>
+                                    Shortlisted
+                                </span>
+
                                 <strong>
                                     {shortlistedCount}
                                 </strong>
@@ -268,8 +398,6 @@ function StudentDashboard() {
 
                         </div>
 
-
-                        {/* Profile Views */}
                         <div className="stat-card">
 
                             <div className="stat-icon">
@@ -277,27 +405,31 @@ function StudentDashboard() {
                             </div>
 
                             <div>
-                                <span>Profile Views</span>
-                                <strong>24</strong>
+                                <span>
+                                    Profile Views
+                                </span>
+
+                                <strong>
+                                    {profileViews}
+                                </strong>
                             </div>
 
                         </div>
 
                     </section>
 
-
-                    {/* Recommended Jobs */}
                     <section className="dashboard-section">
 
                         <div className="section-heading">
 
                             <div>
 
-                                <h2>Recommended Jobs</h2>
+                                <h2>
+                                    Recommended Jobs
+                                </h2>
 
                                 <p>
-                                    Jobs selected based on your
-                                    profile and skills.
+                                    Jobs currently available from recruiters.
                                 </p>
 
                             </div>
@@ -307,94 +439,118 @@ function StudentDashboard() {
                                 className="view-all"
                             >
                                 View All
+
                                 <i className="fa-solid fa-arrow-right"></i>
                             </Link>
 
                         </div>
 
-
                         <div className="job-list">
 
-                            {recommendedJobs.map((job, index) => (
+                            {recommendedJobs.length > 0 ? (
 
-                                <div
-                                    className="job-card"
-                                    key={index}
-                                >
+                                recommendedJobs.map(
+                                    (job) => (
 
-                                    <div className="job-icon">
-                                        <i className="fa-solid fa-building"></i>
-                                    </div>
+                                        <div
+                                            className="job-card"
+                                            key={job._id}
+                                        >
 
+                                            <div className="job-icon">
+                                                <i className="fa-solid fa-building"></i>
+                                            </div>
 
-                                    <div className="job-details">
+                                            <div className="job-details">
 
-                                        <h3>{job.title}</h3>
+                                                <h3>
+                                                    {job.title}
+                                                </h3>
 
-                                        <p className="job-company">
-                                            {job.company}
-                                        </p>
+                                                <p className="job-company">
+                                                    {job.company}
+                                                </p>
 
-                                        <div className="job-meta">
+                                                <div className="job-meta">
 
-                                            <span>
-                                                <i className="fa-solid fa-location-dot"></i>
-                                                {job.location}
-                                            </span>
+                                                    <span>
+                                                        <i className="fa-solid fa-location-dot"></i>
+                                                        {job.location}
+                                                    </span>
 
-                                            <span>
-                                                <i className="fa-solid fa-clock"></i>
-                                                {job.type}
-                                            </span>
+                                                    <span>
+                                                        <i className="fa-solid fa-clock"></i>
+                                                        {job.type}
+                                                    </span>
+
+                                                </div>
+
+                                                <div className="job-skills">
+
+                                                    {Array.isArray(job.skills)
+                                                        ? job.skills.join(", ")
+                                                        : job.skills}
+
+                                                </div>
+
+                                            </div>
+
+                                            <div className="job-actions">
+
+                                                <button
+                                                    className="save-job"
+                                                    onClick={() =>
+                                                        navigate("/saved-jobs")
+                                                    }
+                                                >
+                                                    <i className="fa-regular fa-bookmark"></i>
+                                                </button>
+
+                                                <button
+                                                    className="apply-job"
+                                                    onClick={() =>
+                                                        navigate("/find-jobs")
+                                                    }
+                                                >
+                                                    Apply Now
+                                                </button>
+
+                                            </div>
 
                                         </div>
 
-                                        <div className="job-skills">
-                                            {job.skills}
-                                        </div>
+                                    )
+                                )
 
-                                    </div>
+                            ) : (
 
+                                <div className="no-applications-dashboard">
 
-                                    <div className="job-actions">
+                                    <p>
+                                        No jobs available yet.
+                                    </p>
 
-                                        <button
-                                            className="save-job"
-                                            onClick={() =>
-                                                navigate("/saved-jobs")
-                                            }
-                                        >
-                                            <i className="fa-regular fa-bookmark"></i>
-                                        </button>
-
-                                        <button
-                                            className="apply-job"
-                                            onClick={() =>
-                                                navigate("/find-jobs")
-                                            }
-                                        >
-                                            Apply Now
-                                        </button>
-
-                                    </div>
+                                    <Link to="/find-jobs">
+                                        Find Jobs
+                                    </Link>
 
                                 </div>
 
-                            ))}
+                            )}
 
                         </div>
 
                     </section>
 
-
-                    {/* Recent Applications */}
                     <section className="dashboard-section">
 
                         <div className="section-heading">
 
                             <div>
 
-                                <h2>Recent Applications</h2>
+                                <h2>
+                                    Recent Applications
+                                </h2>
 
                                 <p>
                                     Track the jobs you have applied for.
@@ -407,69 +563,85 @@ function StudentDashboard() {
                                 className="view-all"
                             >
                                 View All
+
                                 <i className="fa-solid fa-arrow-right"></i>
                             </Link>
 
                         </div>
 
-
                         <div className="applications-list">
 
                             {applications.length > 0 ? (
 
-                                applications.slice(0, 3).map(
-                                    (application, index) => (
+                                applications
+                                    .slice(0, 3)
+                                    .map(
+                                        (application) => (
 
-                                        <div
-                                            className="application-card"
-                                            key={index}
-                                        >
+                                            <div
+                                                className="application-card"
+                                                key={application._id}
+                                            >
 
-                                            <div className="application-icon">
-                                                <i className="fa-solid fa-building"></i>
-                                            </div>
+                                                <div className="application-icon">
+                                                    <i className="fa-solid fa-building"></i>
+                                                </div>
 
+                                                <div className="application-details">
 
-                                            <div className="application-details">
+                                                    <h3>
+                                                        {application.job}
+                                                    </h3>
 
-                                                <h3>
-                                                    {application.job}
-                                                </h3>
+                                                    <p>
+                                                        {application.company}
+                                                    </p>
 
-                                                <p>
-                                                    {application.company}
-                                                </p>
+                                                </div>
 
-                                            </div>
+                                                <div className="application-date">
 
+                                                    <span>
+                                                        Applied on
+                                                    </span>
 
-                                            <div className="application-date">
+                                                    <strong>
 
-                                                <span>
-                                                    Applied on
+                                                        {application.date
+                                                            ? new Date(
+                                                                application.date
+                                                            ).toLocaleDateString(
+                                                                "en-US",
+                                                                {
+                                                                    month: "short",
+                                                                    day: "numeric",
+                                                                    year: "numeric"
+                                                                }
+                                                            )
+                                                            : "N/A"}
+
+                                                    </strong>
+
+                                                </div>
+
+                                                <span
+                                                    className={`application-status ${
+                                                        (
+                                                            application.status ||
+                                                            "Applied"
+                                                        )
+                                                            .toLowerCase()
+                                                            .replace(" ", "-")
+                                                    }`}
+                                                >
+                                                    {application.status ||
+                                                        "Applied"}
                                                 </span>
 
-                                                <strong>
-                                                    {application.date}
-                                                </strong>
-
                                             </div>
 
-
-                                            <span
-                                                className={`application-status ${
-                                                    application.status
-                                                        .toLowerCase()
-                                                        .replace(" ", "-")
-                                                }`}
-                                            >
-                                                {application.status}
-                                            </span>
-
-                                        </div>
-
+                                        )
                                     )
-                                )
 
                             ) : (
 
@@ -491,8 +663,6 @@ function StudentDashboard() {
 
                     </section>
 
-
-                    {/* Profile Completion */}
                     <section className="profile-completion">
 
                         <div className="completion-icon">
@@ -511,11 +681,20 @@ function StudentDashboard() {
                             </p>
 
                             <div className="progress-bar">
-                                <div className="progress-fill"></div>
+
+                                <div
+                                    className="progress-fill"
+                                    style={{
+                                        width: `${profileCompletion}%`
+                                    }}
+                                ></div>
+
                             </div>
 
                             <span className="progress-text">
-                                70% Complete
+
+                                {profileCompletion}% Complete
+
                             </span>
 
                         </div>

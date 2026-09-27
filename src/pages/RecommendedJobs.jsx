@@ -1,232 +1,376 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useEffect, useState } from "react";
 import "./RecommendedJobs.css";
+import { API_URL } from "../api";
 
-function RecommendedJobs() {
-    const navigate = useNavigate();
+const RecommendedJobs = () => {
+    const [jobs, setJobs] = useState([]);
+    const [savedJobs, setSavedJobs] = useState([]);
+    const [profile, setProfile] = useState(null);
+    const [loading, setLoading] = useState(true);
 
-    const jobs = [
-        {
-            id: 1,
-            title: "Software Developer",
-            company: "Infosys",
-            location: "Hyderabad",
-            type: "Full Time",
-            salary: "₹4 - 7 LPA",
-            skills: ["Java", "React", "JavaScript"],
-            match: "95%"
-        },
-        {
-            id: 2,
-            title: "Data Analyst",
-            company: "TCS",
-            location: "Hyderabad",
-            type: "Full Time",
-            salary: "₹4 - 8 LPA",
-            skills: ["Python", "SQL", "Tableau"],
-            match: "92%"
-        },
-        {
-            id: 3,
-            title: "Python Developer",
-            company: "Wipro",
-            location: "Bangalore",
-            type: "Full Time",
-            salary: "₹5 - 9 LPA",
-            skills: ["Python", "Flask", "SQL"],
-            match: "89%"
-        },
-        {
-            id: 4,
-            title: "Frontend Developer",
-            company: "Accenture",
-            location: "Hyderabad",
-            type: "Full Time",
-            salary: "₹5 - 10 LPA",
-            skills: ["HTML", "CSS", "React"],
-            match: "87%"
-        },
-        {
-            id: 5,
-            title: "Data Scientist",
-            company: "Deloitte",
-            location: "Bangalore",
-            type: "Full Time",
-            salary: "₹7 - 12 LPA",
-            skills: ["Python", "ML", "SQL"],
-            match: "85%"
-        },
-        {
-            id: 6,
-            title: "Java Developer",
-            company: "Tech Mahindra",
-            location: "Chennai",
-            type: "Full Time",
-            salary: "₹4 - 8 LPA",
-            skills: ["Java", "Spring Boot", "SQL"],
-            match: "83%"
-        }
-    ];
+    const currentUser = JSON.parse(
+        localStorage.getItem("currentUser")
+    );
 
-    const [savedJobs, setSavedJobs] = useState(() => {
-        return JSON.parse(localStorage.getItem("savedJobs")) || [];
-    });
+    const studentEmail = currentUser?.email;
 
-    const handleSave = (jobId) => {
-        let updatedJobs;
+    // Convert skills into a clean array
+    const normalizeSkills = (skills) => {
+        if (!skills) return [];
 
-        if (savedJobs.includes(jobId)) {
-            updatedJobs = savedJobs.filter(id => id !== jobId);
-        } else {
-            updatedJobs = [...savedJobs, jobId];
+        if (Array.isArray(skills)) {
+            return skills
+                .map((skill) => String(skill).trim().toLowerCase())
+                .filter(Boolean);
         }
 
-        setSavedJobs(updatedJobs);
-        localStorage.setItem("savedJobs", JSON.stringify(updatedJobs));
+        return String(skills)
+            .split(",")
+            .map((skill) => skill.trim().toLowerCase())
+            .filter(Boolean);
     };
 
-    const handleApply = (job) => {
-    const existingApplications = JSON.parse(
-        localStorage.getItem("applications") || "[]"
-    );
+    // Calculate skill match percentage
+    const calculateMatch = (studentSkills, jobSkills) => {
+        if (
+            studentSkills.length === 0 ||
+            jobSkills.length === 0
+        ) {
+            return 0;
+        }
 
-    const alreadyApplied = existingApplications.some(
-        (application) => application.jobId === job.id
-    );
+        const matchedSkills = studentSkills.filter(
+            (studentSkill) =>
+                jobSkills.some(
+                    (jobSkill) =>
+                        studentSkill === jobSkill ||
+                        studentSkill.includes(jobSkill) ||
+                        jobSkill.includes(studentSkill)
+                )
+        );
 
-    if (alreadyApplied) {
-        alert("You have already applied for this job.");
-        return;
+        return Math.round(
+            (matchedSkills.length / studentSkills.length) * 100
+        );
+    };
+
+    // Fetch recommended jobs
+    const fetchRecommendedJobs = async () => {
+        try {
+            setLoading(true);
+
+            const [
+                jobsResponse,
+                profileResponse,
+                savedResponse
+            ] = await Promise.all([
+                fetch(`${API_URL}/api/jobs`),
+                fetch(`${API_URL}/api/profile/${studentEmail}`),
+                fetch(`${API_URL}/api/saved-jobs/${studentEmail}`)
+            ]);
+
+            const jobsData = await jobsResponse.json();
+            const profileData = await profileResponse.json();
+            const savedData = await savedResponse.json();
+
+            // Get jobs from database
+            const allJobs = jobsData.success
+                ? jobsData.jobs || []
+                : [];
+
+            // Backend returns profile inside "profile"
+            const studentProfile =
+                profileData.profile || null;
+
+            setProfile(studentProfile);
+
+            // Get saved jobs
+            const saved = savedData.success
+                ? savedData.savedJobs || []
+                : [];
+
+            setSavedJobs(saved);
+
+            // Get student's skills
+            const studentSkills = normalizeSkills(
+                studentProfile?.skills
+            );
+
+            console.log(
+                "Student profile:",
+                studentProfile
+            );
+
+            console.log(
+                "Student skills:",
+                studentSkills
+            );
+
+            // Calculate match percentage
+            const recommended = allJobs.map((job) => {
+                const jobSkills = normalizeSkills(
+                    job.skills
+                );
+
+                const matchPercentage = calculateMatch(
+                    studentSkills,
+                    jobSkills
+                );
+
+                return {
+                    ...job,
+                    matchPercentage
+                };
+            });
+
+            // Highest matching jobs first
+            recommended.sort(
+                (a, b) =>
+                    b.matchPercentage -
+                    a.matchPercentage
+            );
+
+            setJobs(recommended);
+
+        } catch (error) {
+            console.error(
+                "Error loading recommended jobs:",
+                error
+            );
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    useEffect(() => {
+        if (studentEmail) {
+            fetchRecommendedJobs();
+        }
+    }, [studentEmail]);
+
+    // Check whether job is saved
+    const isSaved = (jobId) => {
+        return savedJobs.some(
+            (saved) =>
+                String(saved.jobId) ===
+                String(jobId)
+        );
+    };
+
+    // Save / Unsave job
+    const handleSaveJob = async (job) => {
+        try {
+            if (isSaved(job._id)) {
+
+                const response = await fetch(
+                    `${API_URL}/api/saved-jobs`,
+                    {
+                        method: "DELETE",
+                        headers: {
+                            "Content-Type":
+                                "application/json"
+                        },
+                        body: JSON.stringify({
+                            studentEmail,
+                            jobId: job._id
+                        })
+                    }
+                );
+
+                const data =
+                    await response.json();
+
+                if (data.success) {
+                    setSavedJobs((prev) =>
+                        prev.filter(
+                            (saved) =>
+                                String(
+                                    saved.jobId
+                                ) !==
+                                String(job._id)
+                        )
+                    );
+                }
+
+            } else {
+
+                const response = await fetch(
+                    `${API_URL}/api/saved-jobs`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type":
+                                "application/json"
+                        },
+                        body: JSON.stringify({
+                            studentEmail,
+                            jobId: job._id
+                        })
+                    }
+                );
+
+                const data =
+                    await response.json();
+
+                if (data.success) {
+                    setSavedJobs((prev) => [
+                        ...prev,
+                        {
+                            jobId: job._id
+                        }
+                    ]);
+                }
+            }
+
+        } catch (error) {
+            console.error(
+                "Save job error:",
+                error
+            );
+        }
+    };
+
+    // Apply for job
+    const handleApply = async (job) => {
+        try {
+            const response = await fetch(
+                `${API_URL}/api/applications`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type":
+                            "application/json"
+                    },
+                    body: JSON.stringify({
+                        jobId: job._id,
+                        job: job.title,
+                        company: job.company,
+                        location: job.location,
+                        studentEmail,
+                        studentName:
+                            currentUser?.fullName ||
+                            currentUser?.name ||
+                            "Student",
+                        status: "Applied"
+                    })
+                }
+            );
+
+            const data =
+                await response.json();
+
+            if (data.success) {
+                alert(
+                    "Application submitted successfully!"
+                );
+            } else {
+                alert(
+                    data.message ||
+                    "Failed to apply."
+                );
+            }
+
+        } catch (error) {
+            console.error(
+                "Apply error:",
+                error
+            );
+
+            alert(
+                "Something went wrong while applying."
+            );
+        }
+    };
+
+    if (loading) {
+        return (
+            <div className="recommended-jobs-page">
+                <h2>Recommended Jobs</h2>
+
+                <p>
+                    Loading recommended jobs...
+                </p>
+            </div>
+        );
     }
 
-    const newApplication = {
-        jobId: job.id,
-        job: job.title,
-        company: job.company,
-        location: job.location,
-        date: new Date().toLocaleDateString("en-US", {
-            month: "short",
-            day: "numeric",
-            year: "numeric"
-        }),
-        status: "Applied"
-    };
-
-    const updatedApplications = [
-        ...existingApplications,
-        newApplication
-    ];
-
-    localStorage.setItem(
-        "applications",
-        JSON.stringify(updatedApplications)
-    );
-
-    alert("Application submitted successfully!");
-
-    navigate("/applications");
-};
     return (
-        <div className="recommended-page">
+        <div className="recommended-jobs-page">
 
-            {/* Header */}
-            <header className="recommended-header">
-                <div className="recommended-header-content">
+            <div className="recommended-header">
 
-                    <div>
-                        <h1>Recommended Jobs</h1>
-                        <p>
-                            Jobs selected based on your profile, skills and
-                            career interests.
-                        </p>
-                    </div>
+                <h2>
+                    Recommended Jobs
+                </h2>
 
-                    <button
-                        className="back-dashboard"
-                        onClick={() => navigate("/student-dashboard")}
-                    >
-                        <i className="fa-solid fa-arrow-left"></i>
-                        Dashboard
-                    </button>
+                <p>
+                    Jobs are sorted based on how
+                    closely they match your skills.
+                </p>
+
+            </div>
+
+            {jobs.length === 0 ? (
+
+                <div className="no-jobs">
+
+                    <h3>
+                        No jobs available
+                    </h3>
+
+                    <p>
+                        Check again later for new
+                        opportunities.
+                    </p>
 
                 </div>
-            </header>
 
+            ) : (
 
-            {/* Main Content */}
-            <main className="recommended-container">
-
-                {/* Recommendation Info */}
-                <div className="recommendation-info">
-                    <div className="recommendation-icon">
-                        <i className="fa-solid fa-wand-magic-sparkles"></i>
-                    </div>
-
-                    <div>
-                        <h3>Smart Recommendations</h3>
-                        <p>
-                            These jobs are recommended based on your skills,
-                            education and career preferences.
-                        </p>
-                    </div>
-                </div>
-
-
-                {/* Job Count */}
-                <div className="jobs-heading">
-                    <h2>Jobs For You</h2>
-                    <span>{jobs.length} Jobs Found</span>
-                </div>
-
-
-                {/* Jobs */}
-                <div className="recommended-jobs-grid">
+                <div className="recommended-jobs-list">
 
                     {jobs.map((job) => (
 
-                        <div className="recommended-job-card" key={job.id}>
+                        <div
+                            className="recommended-job-card"
+                            key={job._id}
+                        >
 
-                            {/* Match */}
-                            <div className="job-top">
+                            <div className="job-card-header">
 
-                                <span className="match-badge">
-                                    <i className="fa-solid fa-bolt"></i>
-                                    {job.match} Match
-                                </span>
+                                <div>
+
+                                    <h3>
+                                        {job.title}
+                                    </h3>
+
+                                    <p>
+                                        {job.company}
+                                    </p>
+
+                                </div>
 
                                 <button
-                                    className={`save-job ${
-                                        savedJobs.includes(job.id)
-                                            ? "saved"
-                                            : ""
-                                    }`}
-                                    onClick={() => handleSave(job.id)}
-                                    title="Save Job"
+                                    className="save-btn"
+                                    onClick={() =>
+                                        handleSaveJob(job)
+                                    }
                                 >
+
                                     <i
                                         className={
-                                            savedJobs.includes(job.id)
+                                            isSaved(job._id)
                                                 ? "fa-solid fa-bookmark"
                                                 : "fa-regular fa-bookmark"
                                         }
                                     ></i>
+
                                 </button>
 
                             </div>
 
+                            <div className="job-details">
 
-                            {/* Company Icon */}
-                            <div className="company-icon">
-                                <i className="fa-solid fa-building"></i>
-                            </div>
-
-
-                            {/* Job Details */}
-                            <h3>{job.title}</h3>
-
-                            <h4>{job.company}</h4>
-
-                            <div className="job-location">
                                 <span>
                                     <i className="fa-solid fa-location-dot"></i>
                                     {job.location}
@@ -236,50 +380,60 @@ function RecommendedJobs() {
                                     <i className="fa-solid fa-briefcase"></i>
                                     {job.type}
                                 </span>
+
+                                {job.salary && (
+                                    <span>
+                                        <i className="fa-solid fa-money-bill"></i>
+                                        {job.salary}
+                                    </span>
+                                )}
+
                             </div>
 
-
-                            {/* Salary */}
-                            <div className="job-salary">
-                                <i className="fa-solid fa-indian-rupee-sign"></i>
-                                {job.salary}
-                            </div>
-
-
-                            {/* Skills */}
                             <div className="job-skills">
 
-                                {job.skills.map((skill) => (
-                                    <span key={skill}>
-                                        {skill}
-                                    </span>
-                                ))}
+                                {normalizeSkills(
+                                    job.skills
+                                ).map(
+                                    (skill, index) => (
+                                        <span
+                                            key={index}
+                                        >
+                                            {skill}
+                                        </span>
+                                    )
+                                )}
 
                             </div>
 
+                            <div className="match-section">
 
-                            {/* Buttons */}
-                            <div className="job-actions">
+                                <strong>
+                                    Skill Match:{" "}
+                                    {job.matchPercentage}%
+                                </strong>
 
-                                <button
-                                    className="apply-button"
-                                    onClick={() => handleApply(job)}
-                                >
-                                    Apply Now
-                                </button>
+                                <div className="match-bar">
 
-                                <button
-                                    className="details-button"
-                                    onClick={() =>
-                                        alert(
-                                            `${job.title}\n${job.company}\n${job.location}`
-                                        )
-                                    }
-                                >
-                                    View Details
-                                </button>
+                                    <div
+                                        className="match-fill"
+                                        style={{
+                                            width: `${job.matchPercentage}%`
+                                        }}
+                                    ></div>
+
+                                </div>
 
                             </div>
+
+                            <button
+                                className="apply-btn"
+                                onClick={() =>
+                                    handleApply(job)
+                                }
+                            >
+                                Apply Now
+                            </button>
 
                         </div>
 
@@ -287,10 +441,10 @@ function RecommendedJobs() {
 
                 </div>
 
-            </main>
+            )}
 
         </div>
     );
-}
+};
 
 export default RecommendedJobs;

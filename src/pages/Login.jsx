@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./Login.css";
+import { API_URL } from "../api";
 
 function Login() {
     const navigate = useNavigate();
 
-    // Get previously remembered login ID
     const savedLoginId = localStorage.getItem("rememberedLoginId");
 
     const [loginId, setLoginId] = useState(savedLoginId || "");
@@ -20,7 +20,7 @@ function Login() {
 
         try {
             const response = await fetch(
-                "http://localhost:5000/api/login",
+                `${API_URL}/api/login`,
                 {
                     method: "POST",
                     headers: {
@@ -36,19 +36,16 @@ function Login() {
 
             const data = await response.json();
 
-            // Login failed
             if (!response.ok) {
                 alert(data.message);
                 return;
             }
 
-            // Save logged-in user
             localStorage.setItem(
                 "currentUser",
                 JSON.stringify(data.user)
             );
 
-            // Remember email / username
             if (rememberMe) {
                 localStorage.setItem(
                     "rememberedLoginId",
@@ -60,7 +57,6 @@ function Login() {
 
             alert("Login successful!");
 
-            // Role-based navigation
             if (data.user.role === "recruiter") {
                 navigate("/recruiter-dashboard");
             } else {
@@ -117,7 +113,6 @@ function Login() {
 
                 </div>
 
-
                 {/* RIGHT SIDE */}
                 <div className="auth-card">
 
@@ -128,7 +123,6 @@ function Login() {
                             Welcome back to Smart Job Portal
                         </p>
                     </div>
-
 
                     <form onSubmit={handleLogin}>
 
@@ -157,7 +151,6 @@ function Login() {
 
                         </div>
 
-
                         {/* PASSWORD */}
                         <div className="auth-input">
 
@@ -182,7 +175,6 @@ function Login() {
                             </div>
 
                         </div>
-
 
                         {/* ROLE */}
                         <div className="auth-input">
@@ -217,7 +209,6 @@ function Login() {
 
                         </div>
 
-
                         {/* REMEMBER ME */}
                         <div className="remember-me">
 
@@ -239,7 +230,6 @@ function Login() {
 
                         </div>
 
-
                         {/* LOGIN BUTTON */}
                         <button
                             type="submit"
@@ -250,11 +240,9 @@ function Login() {
 
                     </form>
 
-
                     <div className="auth-divider">
                         <span>OR</span>
                     </div>
-
 
                     <p className="auth-switch">
 

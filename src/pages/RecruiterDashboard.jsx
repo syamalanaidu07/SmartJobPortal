@@ -1,44 +1,217 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./RecruiterDashboard.css";
+import { API_URL } from "../api";
 
 function RecruiterDashboard() {
     const navigate = useNavigate();
 
-    const [jobs, setJobs] = useState([
-        {
-            id: 1,
-            title: "Software Developer",
-            location: "Hyderabad",
-            applicants: 24,
-            status: "Active",
-        },
-        {
-            id: 2,
-            title: "Frontend Developer",
-            location: "Bangalore",
-            applicants: 18,
-            status: "Active",
-        },
-        {
-            id: 3,
-            title: "Data Analyst",
-            location: "Hyderabad",
-            applicants: 12,
-            status: "Closed",
-        },
-    ]);
+    const [jobs, setJobs] = useState([]);
+    const [applications, setApplications] = useState([]);
+    const [loading, setLoading] = useState(true);
 
-    const totalApplicants = jobs.reduce(
-        (total, job) => total + job.applicants,
-        0
-    );
+    const getCurrentUser = () => {
+        try {
+            const storedUser =
+                localStorage.getItem("currentUser");
 
-    const activeJobs = jobs.filter(
-        (job) => job.status === "Active"
-    ).length;
+            if (!storedUser) {
+                return null;
+            }
+
+            return JSON.parse(storedUser);
+
+        } catch (error) {
+            console.error(
+                "Error reading current user:",
+                error
+            );
+
+            return null;
+        }
+    };
+
+    const currentUser = getCurrentUser();
+
+    const recruiterEmail =
+        currentUser?.email ||
+        currentUser?.user?.email ||
+        "";
+
+    const recruiterName =
+        currentUser?.fullName ||
+        currentUser?.user?.fullName ||
+        "Recruiter";
+
+    const recruiterCompany =
+        currentUser?.company ||
+        currentUser?.user?.company ||
+        "Company Account";
+
+    // ==================================================
+    // FETCH JOBS + APPLICATIONS
+    // ==================================================
+
+    useEffect(() => {
+
+        const fetchRecruiterData = async () => {
+
+            if (!recruiterEmail) {
+                setJobs([]);
+                setApplications([]);
+                setLoading(false);
+                return;
+            }
+
+            try {
+
+                // FETCH RECRUITER JOBS
+
+                const jobsResponse = await fetch(
+                    `${API_URL}/api/jobs/recruiter/${encodeURIComponent(
+                        recruiterEmail
+                    )}`
+                );
+
+                const jobsData =
+                    await jobsResponse.json();
+
+                if (
+                    jobsResponse.ok &&
+                    jobsData.success
+                ) {
+
+                    setJobs(
+                        jobsData.jobs || []
+                    );
+
+                } else {
+
+                    console.error(
+                        "Failed to fetch recruiter jobs:",
+                        jobsData.message
+                    );
+
+                    setJobs([]);
+                }
+
+                // FETCH RECRUITER APPLICATIONS
+
+                const applicationsResponse =
+                    await fetch(
+                        `${API_URL}/api/recruiter-applications/${encodeURIComponent(
+                            recruiterEmail
+                        )}`
+                    );
+
+                const applicationsData =
+                    await applicationsResponse.json();
+
+                if (
+                    applicationsResponse.ok &&
+                    applicationsData.success
+                ) {
+
+                    setApplications(
+                        applicationsData.applications || []
+                    );
+
+                } else {
+
+                    console.error(
+                        "Failed to fetch recruiter applications:",
+                        applicationsData.message
+                    );
+
+                    setApplications([]);
+                }
+
+            } catch (error) {
+
+                console.error(
+                    "Error fetching recruiter dashboard data:",
+                    error
+                );
+
+                setJobs([]);
+                setApplications([]);
+
+            } finally {
+
+                setLoading(false);
+            }
+        };
+
+        fetchRecruiterData();
+
+    }, [recruiterEmail]);
+
+    // ==================================================
+    // STATISTICS
+    // ==================================================
+
+    const totalApplicants =
+        applications.length;
+
+    const activeJobs =
+        jobs.filter(
+            (job) =>
+                (job.status || "Active") !== "Closed"
+        ).length;
+
+    const shortlistedCount =
+        applications.filter(
+            (application) =>
+                application.status === "Shortlisted"
+        ).length;
+
+    // ==================================================
+    // ADD APPLICATION COUNTS TO EACH JOB
+    // ==================================================
+
+    const jobsWithCounts =
+        jobs.map((job) => {
+
+            const jobId =
+                job._id ||
+                job.id;
+
+            const jobApplications =
+                applications.filter(
+                    (application) =>
+                        String(
+                            application.jobId
+                        ) === String(jobId)
+                );
+
+            const jobShortlisted =
+                jobApplications.filter(
+                    (application) =>
+                        application.status ===
+                        "Shortlisted"
+                );
+
+            return {
+                ...job,
+
+                applicantsCount:
+                    jobApplications.length,
+
+                shortlistedCount:
+                    jobShortlisted.length
+            };
+        });
+
+    // ==================================================
+    // LOGOUT
+    // ==================================================
 
     const handleLogout = () => {
+
+        localStorage.removeItem(
+            "currentUser"
+        );
+
         navigate("/login");
     };
 
@@ -46,295 +219,405 @@ function RecruiterDashboard() {
         <div className="recruiter-dashboard">
 
             {/* ================= SIDEBAR ================= */}
+
             <aside className="recruiter-sidebar">
 
-                {/* Logo */}
                 <div className="recruiter-logo">
+
                     <i className="fa-solid fa-briefcase"></i>
-                    <span>Smart Job Portal</span>
+
+                    <span>
+                        Smart Job Portal
+                    </span>
+
                 </div>
 
-                {/* Recruiter Profile */}
                 <button
-    className="recruiter-profile"
-    onClick={() => navigate("/recruiter-settings")}
->
-    <div className="recruiter-avatar">
-        <i className="fa-solid fa-building"></i>
-    </div>
+                    className="recruiter-profile"
+                    onClick={() =>
+                        navigate(
+                            "/recruiter-settings"
+                        )
+                    }
+                >
 
-    <div>
-        <h3>Recruiter</h3>
-        <p>Company Account</p>
-    </div>
-</button>
+                    <div className="recruiter-avatar">
 
-                {/* Navigation */}
+                        <i className="fa-solid fa-building"></i>
+
+                    </div>
+
+                    <div>
+
+                        <h3>
+                            {recruiterName}
+                        </h3>
+
+                        <p>
+                            {recruiterCompany}
+                        </p>
+
+                    </div>
+
+                </button>
+
                 <nav className="recruiter-nav">
 
-                    {/* Dashboard */}
                     <button
                         className="recruiter-nav-link active"
                         onClick={() =>
-                            navigate("/recruiter-dashboard")
+                            navigate(
+                                "/recruiter-dashboard"
+                            )
                         }
                     >
+
                         <i className="fa-solid fa-gauge"></i>
-                        <span>Dashboard</span>
+
+                        <span>
+                            Dashboard
+                        </span>
+
                     </button>
 
-                    {/* Post a Job */}
                     <button
                         className="recruiter-nav-link"
                         onClick={() =>
                             navigate("/post-job")
                         }
                     >
+
                         <i className="fa-solid fa-plus"></i>
-                        <span>Post a Job</span>
+
+                        <span>
+                            Post a Job
+                        </span>
+
                     </button>
 
-                    {/* Manage Jobs */}
                     <button
                         className="recruiter-nav-link"
                         onClick={() =>
                             navigate("/manage-jobs")
                         }
                     >
+
                         <i className="fa-solid fa-briefcase"></i>
-                        <span>Manage Jobs</span>
+
+                        <span>
+                            Manage Jobs
+                        </span>
+
                     </button>
 
-                    {/* Applicants */}
                     <button
                         className="recruiter-nav-link"
                         onClick={() =>
                             navigate("/applicants")
                         }
                     >
+
                         <i className="fa-solid fa-users"></i>
-                        <span>Applicants</span>
+
+                        <span>
+                            Applicants
+                        </span>
+
                     </button>
 
-                    {/* Shortlisted */}
                     <button
                         className="recruiter-nav-link"
                         onClick={() =>
                             navigate("/shortlisted")
                         }
                     >
+
                         <i className="fa-solid fa-star"></i>
-                        <span>Shortlisted</span>
+
+                        <span>
+                            Shortlisted
+                        </span>
+
                     </button>
 
-                    {/* Settings */}
                     <button
                         className="recruiter-nav-link"
                         onClick={() =>
-                            navigate("/recruiter-settings")
+                            navigate(
+                                "/recruiter-settings"
+                            )
                         }
                     >
+
                         <i className="fa-solid fa-gear"></i>
-                        <span>Settings</span>
+
+                        <span>
+                            Settings
+                        </span>
+
                     </button>
 
                 </nav>
 
-                {/* Logout */}
                 <button
                     className="recruiter-logout"
                     onClick={handleLogout}
                 >
+
                     <i className="fa-solid fa-right-from-bracket"></i>
-                    <span>Logout</span>
+
+                    <span>
+                        Logout
+                    </span>
+
                 </button>
 
             </aside>
 
-
             {/* ================= MAIN CONTENT ================= */}
+
             <main className="recruiter-main">
 
-                {/* Header */}
                 <header className="recruiter-header">
 
                     <div>
-                        <h1>Recruiter Dashboard</h1>
+
+                        <h1>
+                            Recruiter Dashboard
+                        </h1>
 
                         <p>
                             Manage your job postings and find the right
                             candidates.
                         </p>
+
                     </div>
 
                     <div className="recruiter-header-icon">
+
                         <i className="fa-solid fa-building"></i>
+
                     </div>
 
                 </header>
 
-
                 {/* ================= STATISTICS ================= */}
+
                 <section className="recruiter-stats">
 
-                    {/* Jobs Posted */}
                     <div className="recruiter-stat-card">
 
                         <div className="recruiter-stat-icon">
+
                             <i className="fa-solid fa-briefcase"></i>
+
                         </div>
 
                         <div>
-                            <p>Jobs Posted</p>
-                            <h2>{jobs.length}</h2>
+
+                            <p>
+                                Jobs Posted
+                            </p>
+
+                            <h2>
+                                {jobs.length}
+                            </h2>
+
                         </div>
 
                     </div>
 
-
-                    {/* Total Applicants */}
                     <div className="recruiter-stat-card">
 
                         <div className="recruiter-stat-icon">
+
                             <i className="fa-solid fa-users"></i>
+
                         </div>
 
                         <div>
-                            <p>Total Applicants</p>
-                            <h2>{totalApplicants}</h2>
+
+                            <p>
+                                Total Applicants
+                            </p>
+
+                            <h2>
+                                {totalApplicants}
+                            </h2>
+
                         </div>
 
                     </div>
 
-
-                    {/* Active Jobs */}
                     <div className="recruiter-stat-card">
 
                         <div className="recruiter-stat-icon">
+
                             <i className="fa-solid fa-circle-check"></i>
+
                         </div>
 
                         <div>
-                            <p>Active Jobs</p>
-                            <h2>{activeJobs}</h2>
+
+                            <p>
+                                Active Jobs
+                            </p>
+
+                            <h2>
+                                {activeJobs}
+                            </h2>
+
                         </div>
 
                     </div>
 
-
-                    {/* Shortlisted */}
                     <div className="recruiter-stat-card">
 
                         <div className="recruiter-stat-icon">
+
                             <i className="fa-solid fa-star"></i>
+
                         </div>
 
                         <div>
-                            <p>Shortlisted</p>
-                            <h2>8</h2>
+
+                            <p>
+                                Shortlisted
+                            </p>
+
+                            <h2>
+                                {shortlistedCount}
+                            </h2>
+
                         </div>
 
                     </div>
 
                 </section>
 
-
                 {/* ================= QUICK ACTIONS ================= */}
+
                 <section className="recruiter-quick-section">
 
                     <div className="recruiter-section-heading">
 
                         <div>
-                            <h2>Quick Actions</h2>
+
+                            <h2>
+                                Quick Actions
+                            </h2>
 
                             <p>
                                 Manage your recruitment activities.
                             </p>
+
                         </div>
 
                     </div>
 
-
                     <div className="recruiter-actions">
 
-                        {/* Post a Job */}
                         <button
                             className="recruiter-action-card"
                             onClick={() =>
                                 navigate("/post-job")
                             }
                         >
+
                             <div className="action-icon">
+
                                 <i className="fa-solid fa-plus"></i>
+
                             </div>
 
                             <div>
-                                <h3>Post a Job</h3>
+
+                                <h3>
+                                    Post a Job
+                                </h3>
 
                                 <p>
                                     Create a new job opportunity.
                                 </p>
+
                             </div>
+
                         </button>
 
-
-                        {/* View Applicants */}
                         <button
                             className="recruiter-action-card"
                             onClick={() =>
                                 navigate("/applicants")
                             }
                         >
+
                             <div className="action-icon">
+
                                 <i className="fa-solid fa-users"></i>
+
                             </div>
 
                             <div>
-                                <h3>View Applicants</h3>
+
+                                <h3>
+                                    View Applicants
+                                </h3>
 
                                 <p>
                                     Review candidates who applied.
                                 </p>
+
                             </div>
+
                         </button>
 
-
-                        {/* Manage Jobs */}
                         <button
                             className="recruiter-action-card"
                             onClick={() =>
                                 navigate("/manage-jobs")
                             }
                         >
+
                             <div className="action-icon">
+
                                 <i className="fa-solid fa-list-check"></i>
+
                             </div>
 
                             <div>
-                                <h3>Manage Jobs</h3>
+
+                                <h3>
+                                    Manage Jobs
+                                </h3>
 
                                 <p>
                                     Update or close your job postings.
                                 </p>
+
                             </div>
+
                         </button>
 
                     </div>
 
                 </section>
 
-
                 {/* ================= RECENT JOBS ================= */}
+
                 <section className="recruiter-jobs-section">
 
                     <div className="recruiter-section-heading">
 
                         <div>
-                            <h2>Recent Job Postings</h2>
+
+                            <h2>
+                                Recent Job Postings
+                            </h2>
 
                             <p>
                                 Overview of your latest job postings.
                             </p>
+
                         </div>
 
                         <button
@@ -348,69 +631,105 @@ function RecruiterDashboard() {
 
                     </div>
 
-
                     <div className="recruiter-jobs-list">
 
-                        {jobs.map((job) => (
+                        {loading ? (
 
-                            <div
-                                className="recruiter-job-card"
-                                key={job.id}
-                            >
+                            <p>
+                                Loading your job postings...
+                            </p>
 
-                                <div className="recruiter-job-icon">
-                                    <i className="fa-solid fa-briefcase"></i>
-                                </div>
+                        ) : jobsWithCounts.length === 0 ? (
 
+                            <p>
+                                You have not posted any jobs yet.
+                            </p>
 
-                                <div className="recruiter-job-details">
+                        ) : (
 
-                                    <h3>{job.title}</h3>
+                            jobsWithCounts.map(
+                                (job) => {
 
-                                    <p>
-                                        <i className="fa-solid fa-location-dot"></i>
-                                        {job.location}
-                                    </p>
+                                    const jobStatus =
+                                        job.status ||
+                                        "Active";
 
-                                </div>
+                                    return (
 
+                                        <div
+                                            className="recruiter-job-card"
+                                            key={
+                                                job._id ||
+                                                job.id
+                                            }
+                                        >
 
-                                <div className="recruiter-applicants">
+                                            <div className="recruiter-job-icon">
 
-                                    <strong>
-                                        {job.applicants}
-                                    </strong>
+                                                <i className="fa-solid fa-briefcase"></i>
 
-                                    <span>
-                                        Applicants
-                                    </span>
+                                            </div>
 
-                                </div>
+                                            <div className="recruiter-job-details">
 
+                                                <h3>
+                                                    {job.title}
+                                                </h3>
 
-                                <span
-                                    className={`recruiter-job-status ${
-                                        job.status.toLowerCase()
-                                    }`}
-                                >
-                                    {job.status}
-                                </span>
+                                                <p>
 
+                                                    <i className="fa-solid fa-location-dot"></i>
 
-                                <button
-                                    className="recruiter-view-btn"
-                                    onClick={() =>
-                                        alert(
-                                            `Job: ${job.title}\nLocation: ${job.location}\nApplicants: ${job.applicants}\nStatus: ${job.status}`
-                                        )
-                                    }
-                                >
-                                    View
-                                </button>
+                                                    {job.location}
 
-                            </div>
+                                                </p>
 
-                        ))}
+                                            </div>
+
+                                            <div className="recruiter-applicants">
+
+                                                <strong>
+                                                    {
+                                                        job.applicantsCount
+                                                    }
+                                                </strong>
+
+                                                <span>
+                                                    Applicants
+                                                </span>
+
+                                            </div>
+
+                                            <span
+                                                className={`recruiter-job-status ${jobStatus
+                                                    .toLowerCase()
+                                                    .replace(
+                                                        " ",
+                                                        "-"
+                                                    )}`}
+                                            >
+                                                {jobStatus}
+                                            </span>
+
+                                            <button
+                                                className="recruiter-view-btn"
+                                                onClick={() =>
+                                                    navigate(
+                                                        "/manage-jobs"
+                                                    )
+                                                }
+                                            >
+                                                View
+                                            </button>
+
+                                        </div>
+
+                                    );
+
+                                }
+                            )
+
+                        )}
 
                     </div>
 

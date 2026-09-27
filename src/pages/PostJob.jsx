@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import "./PostJob.css";
+import { API_URL } from "../api";
 
 function PostJob() {
     const navigate = useNavigate();
@@ -23,73 +24,114 @@ function PostJob() {
         });
     };
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
         e.preventDefault();
 
-        const existingJobs = JSON.parse(
-            localStorage.getItem("recruiterJobs") || "[]"
-        );
+        try {
+            const currentUser = JSON.parse(
+                localStorage.getItem("currentUser") || "null"
+            );
 
-        const newJob = {
-            id: Date.now(),
-            ...job,
-            skills: job.skills
-                .split(",")
-                .map((skill) => skill.trim())
-                .filter((skill) => skill !== ""),
-            applicants: 0,
-            status: "Active",
-            postedDate: new Date().toLocaleDateString("en-US", {
-                month: "short",
-                day: "numeric",
-                year: "numeric"
-            })
-        };
+            if (!currentUser || !currentUser.email) {
+                alert("Please login as a recruiter before posting a job.");
+                navigate("/login");
+                return;
+            }
 
-        localStorage.setItem(
-            "recruiterJobs",
-            JSON.stringify([...existingJobs, newJob])
-        );
+            const jobData = {
+                title: job.title,
+                company: job.company,
+                location: job.location,
+                type: job.jobType,
+                salary: job.salary,
+                experience: job.experience,
 
-        alert("Job posted successfully!");
+                skills: job.skills
+                    .split(",")
+                    .map((skill) => skill.trim())
+                    .filter((skill) => skill !== ""),
 
-        navigate("/recruiter-dashboard");
+                description: job.description,
+                recruiterEmail: currentUser.email,
+                status: "Active"
+            };
+
+            const response = await fetch(
+                `${API_URL}/api/jobs`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(jobData)
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                alert(
+                    data.message ||
+                    "Failed to post job."
+                );
+                return;
+            }
+
+            alert("Job posted successfully!");
+
+            navigate("/recruiter-dashboard");
+
+        } catch (error) {
+            console.error("Post job error:", error);
+
+            alert(
+                "Unable to connect to the server. Please make sure the backend is running."
+            );
+        }
     };
 
     return (
         <div className="post-job-page">
 
-            {/* Header */}
             <header className="post-job-header">
+
                 <div>
                     <h1>Post a Job</h1>
-                    <p>Create a new job opportunity for candidates.</p>
+
+                    <p>
+                        Create a new job opportunity for candidates.
+                    </p>
                 </div>
 
                 <button
                     className="back-dashboard-btn"
-                    onClick={() => navigate("/recruiter-dashboard")}
+                    onClick={() =>
+                        navigate("/recruiter-dashboard")
+                    }
                 >
                     <i className="fa-solid fa-arrow-left"></i>
                     Dashboard
                 </button>
+
             </header>
 
-            {/* Form */}
             <main className="post-job-container">
 
                 <div className="post-job-card">
 
                     <div className="form-heading">
+
                         <i className="fa-solid fa-briefcase"></i>
 
                         <div>
                             <h2>Job Details</h2>
+
                             <p>
                                 Enter the details of the position you want
                                 to post.
                             </p>
                         </div>
+
                     </div>
 
                     <form onSubmit={handleSubmit}>
@@ -97,7 +139,10 @@ function PostJob() {
                         <div className="form-row">
 
                             <div className="form-group">
-                                <label>Job Title</label>
+
+                                <label>
+                                    Job Title
+                                </label>
 
                                 <input
                                     type="text"
@@ -107,10 +152,14 @@ function PostJob() {
                                     onChange={handleChange}
                                     required
                                 />
+
                             </div>
 
                             <div className="form-group">
-                                <label>Company Name</label>
+
+                                <label>
+                                    Company Name
+                                </label>
 
                                 <input
                                     type="text"
@@ -120,6 +169,7 @@ function PostJob() {
                                     onChange={handleChange}
                                     required
                                 />
+
                             </div>
 
                         </div>
@@ -127,7 +177,10 @@ function PostJob() {
                         <div className="form-row">
 
                             <div className="form-group">
-                                <label>Location</label>
+
+                                <label>
+                                    Location
+                                </label>
 
                                 <input
                                     type="text"
@@ -137,10 +190,14 @@ function PostJob() {
                                     onChange={handleChange}
                                     required
                                 />
+
                             </div>
 
                             <div className="form-group">
-                                <label>Job Type</label>
+
+                                <label>
+                                    Job Type
+                                </label>
 
                                 <select
                                     name="jobType"
@@ -148,6 +205,7 @@ function PostJob() {
                                     onChange={handleChange}
                                     required
                                 >
+
                                     <option value="">
                                         Select job type
                                     </option>
@@ -167,7 +225,9 @@ function PostJob() {
                                     <option value="Remote">
                                         Remote
                                     </option>
+
                                 </select>
+
                             </div>
 
                         </div>
@@ -175,7 +235,10 @@ function PostJob() {
                         <div className="form-row">
 
                             <div className="form-group">
-                                <label>Salary</label>
+
+                                <label>
+                                    Salary
+                                </label>
 
                                 <input
                                     type="text"
@@ -185,10 +248,14 @@ function PostJob() {
                                     onChange={handleChange}
                                     required
                                 />
+
                             </div>
 
                             <div className="form-group">
-                                <label>Experience</label>
+
+                                <label>
+                                    Experience
+                                </label>
 
                                 <input
                                     type="text"
@@ -198,12 +265,16 @@ function PostJob() {
                                     onChange={handleChange}
                                     required
                                 />
+
                             </div>
 
                         </div>
 
                         <div className="form-group">
-                            <label>Required Skills</label>
+
+                            <label>
+                                Required Skills
+                            </label>
 
                             <input
                                 type="text"
@@ -217,10 +288,14 @@ function PostJob() {
                             <small>
                                 Enter skills separated by commas.
                             </small>
+
                         </div>
 
                         <div className="form-group">
-                            <label>Job Description</label>
+
+                            <label>
+                                Job Description
+                            </label>
 
                             <textarea
                                 name="description"
@@ -230,6 +305,7 @@ function PostJob() {
                                 onChange={handleChange}
                                 required
                             ></textarea>
+
                         </div>
 
                         <div className="form-buttons">

@@ -1,179 +1,333 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { API_URL } from "../api";
 import "./SavedJobs.css";
-
-const jobs = [
-    {
-        id: 1,
-        title: "Software Developer",
-        company: "Infosys",
-        location: "Hyderabad",
-        type: "Full Time",
-        salary: "₹4 - 7 LPA",
-        skills: ["Java", "React", "JavaScript"],
-    },
-    {
-        id: 2,
-        title: "Data Analyst",
-        company: "TCS",
-        location: "Hyderabad",
-        type: "Full Time",
-        salary: "₹4 - 8 LPA",
-        skills: ["Python", "SQL", "Tableau"],
-    },
-    {
-        id: 3,
-        title: "Python Developer",
-        company: "Wipro",
-        location: "Bangalore",
-        type: "Full Time",
-        salary: "₹5 - 9 LPA",
-        skills: ["Python", "Flask", "SQL"],
-    },
-    {
-        id: 4,
-        title: "Frontend Developer",
-        company: "Accenture",
-        location: "Hyderabad",
-        type: "Full Time",
-        salary: "₹5 - 10 LPA",
-        skills: ["HTML", "CSS", "React"],
-    },
-    {
-        id: 5,
-        title: "Data Scientist",
-        company: "Deloitte",
-        location: "Bangalore",
-        type: "Full Time",
-        salary: "₹7 - 12 LPA",
-        skills: ["Python", "ML", "SQL"],
-    },
-    {
-        id: 6,
-        title: "Java Developer",
-        company: "Tech Mahindra",
-        location: "Chennai",
-        type: "Full Time",
-        salary: "₹4 - 8 LPA",
-        skills: ["Java", "Spring Boot", "SQL"],
-    },
-    {
-        id: 7,
-        title: "Web Developer",
-        company: "Cognizant",
-        location: "Pune",
-        type: "Full Time",
-        salary: "₹4 - 7 LPA",
-        skills: ["HTML", "CSS", "JavaScript"],
-    },
-    {
-        id: 8,
-        title: "React Developer",
-        company: "Capgemini",
-        location: "Bangalore",
-        type: "Internship",
-        salary: "₹20k - 35k/month",
-        skills: ["React", "JavaScript", "CSS"],
-    },
-];
 
 function SavedJobs() {
     const navigate = useNavigate();
 
     const [savedJobs, setSavedJobs] = useState([]);
+    const [loading, setLoading] = useState(true);
 
-    useEffect(() => {
-        const saved =
-            JSON.parse(localStorage.getItem("savedJobs")) || [];
+    // ==============================
+    // GET LOGGED-IN STUDENT
+    // ==============================
 
-        setSavedJobs(saved);
-    }, []);
-
-    const savedJobList = jobs.filter((job) =>
-        savedJobs.includes(job.id)
+    const currentUser = JSON.parse(
+        localStorage.getItem("currentUser") || "null"
     );
 
-    // Remove job from Saved Jobs
-    const removeJob = (id) => {
-        const updated = savedJobs.filter(
-            (jobId) => jobId !== id
-        );
+    const studentEmail =
+        currentUser?.email ||
+        currentUser?.user?.email ||
+        "";
 
-        setSavedJobs(updated);
+    // ==============================
+    // FETCH SAVED JOBS
+    // ==============================
 
-        localStorage.setItem(
-            "savedJobs",
-            JSON.stringify(updated)
-        );
-    };
+    useEffect(() => {
 
-    // Apply for a saved job
-    const applyJob = (job) => {
-        const existingApplications = JSON.parse(
-            localStorage.getItem("applications") || "[]"
-        );
-
-        // Check if already applied
-        const alreadyApplied = existingApplications.some(
-            (application) => application.jobId === job.id
-        );
-
-        if (alreadyApplied) {
-            alert("You have already applied for this job.");
+        if (!studentEmail) {
+            setLoading(false);
             return;
         }
 
-        // Create new application
-        const newApplication = {
-            jobId: job.id,
-            job: job.title,
-            company: job.company,
-            location: job.location,
-            date: new Date().toLocaleDateString("en-US", {
-                month: "short",
-                day: "numeric",
-                year: "numeric",
-            }),
-            status: "Applied",
+        const fetchSavedJobs = async () => {
+
+            try {
+
+                // Get saved jobs
+                const savedResponse = await fetch(
+                    `${API_URL}/api/saved-jobs/${encodeURIComponent(
+                        studentEmail
+                    )}`
+                );
+
+                if (!savedResponse.ok) {
+                    throw new Error("Failed to fetch saved jobs");
+                }
+
+                const savedData =
+                    await savedResponse.json();
+
+                const savedList =
+                    savedData.savedJobs || [];
+
+                // Get all available jobs
+                const jobsResponse = await fetch(
+                    `${API_URL}/api/jobs`
+                );
+
+                if (!jobsResponse.ok) {
+                    throw new Error("Failed to fetch jobs");
+                }
+
+                const jobsData =
+                    await jobsResponse.json();
+
+                const allJobs =
+                    jobsData.jobs || [];
+
+                // ==============================
+                // MATCH SAVED JOBS WITH JOBS
+                // ==============================
+
+                const matchedJobs = savedList
+                    .map((saved) => {
+
+                        const jobId =
+                            saved.jobId ||
+                            saved._id;
+
+                        const matchingJob =
+                            allJobs.find(
+                                (job) =>
+                                    String(job._id) ===
+                                    String(jobId)
+                            );
+
+                        return matchingJob || saved;
+                    })
+                    .filter(
+                        (job) =>
+                            job &&
+                            (job.title || job.job)
+                    );
+
+                setSavedJobs(matchedJobs);
+
+            } catch (error) {
+
+                console.error(
+                    "Saved jobs error:",
+                    error
+                );
+
+                setSavedJobs([]);
+
+            } finally {
+
+                setLoading(false);
+
+            }
         };
 
-        // Add application
-        const updatedApplications = [
-            ...existingApplications,
-            newApplication,
-        ];
+        fetchSavedJobs();
 
-        // Save to localStorage
-        localStorage.setItem(
-            "applications",
-            JSON.stringify(updatedApplications)
-        );
+    }, [studentEmail]);
 
-        alert("Application submitted successfully!");
+    // ==============================
+    // REMOVE SAVED JOB
+    // ==============================
 
-        // Go to My Applications
-        navigate("/applications");
+    const removeJob = async (job) => {
+
+        try {
+
+            const jobId =
+                job._id ||
+                job.jobId;
+
+            const response = await fetch(
+                `${API_URL}/api/saved-jobs`,
+                {
+                    method: "DELETE",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        email: studentEmail,
+                        jobId: String(jobId)
+                    })
+                }
+            );
+
+            const data =
+                await response.json();
+
+            if (response.ok && data.success) {
+
+                setSavedJobs((previousJobs) =>
+                    previousJobs.filter(
+                        (savedJob) =>
+                            String(
+                                savedJob._id ||
+                                savedJob.jobId
+                            ) !== String(jobId)
+                    )
+                );
+
+                alert(
+                    "Job removed from saved jobs."
+                );
+
+            } else {
+
+                alert(
+                    data.message ||
+                    "Failed to remove saved job."
+                );
+
+            }
+
+        } catch (error) {
+
+            console.error(
+                "Remove saved job error:",
+                error
+            );
+
+            alert(
+                "Unable to remove saved job."
+            );
+
+        }
     };
 
-    // View job details
+    // ==============================
+    // APPLY FOR JOB
+    // ==============================
+
+    const applyJob = async (job) => {
+
+        try {
+
+            const jobId =
+                job._id ||
+                job.jobId;
+
+            const response = await fetch(
+                `${API_URL}/api/applications`,
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+
+                        jobId: String(jobId),
+
+                        job:
+                            job.title ||
+                            job.job ||
+                            "Job",
+
+                        company:
+                            job.company ||
+                            "",
+
+                        location:
+                            job.location ||
+                            "",
+
+                        studentEmail:
+                            studentEmail,
+
+                        studentName:
+                            currentUser?.fullName ||
+                            currentUser?.user?.fullName ||
+                            "Student"
+
+                    })
+                }
+            );
+
+            const data =
+                await response.json();
+
+            if (response.ok && data.success) {
+
+                alert(
+                    "Application submitted successfully!"
+                );
+
+                navigate("/applications");
+
+            } else {
+
+                alert(
+                    data.message ||
+                    "Failed to submit application."
+                );
+
+            }
+
+        } catch (error) {
+
+            console.error(
+                "Apply job error:",
+                error
+            );
+
+            alert(
+                "Unable to apply for this job."
+            );
+
+        }
+    };
+
+    // ==============================
+    // VIEW JOB DETAILS
+    // ==============================
+
     const viewDetails = (job) => {
+
         alert(
-            `${job.title}\n${job.company}\n${job.location}\n${job.salary}`
+            `${job.title || job.job}\n` +
+            `${job.company || ""}\n` +
+            `${job.location || ""}\n` +
+            `${job.salary || "Salary not specified"}`
         );
     };
+
+    // ==============================
+    // LOADING
+    // ==============================
+
+    if (loading) {
+
+        return (
+            <div className="saved-page">
+
+                <div className="empty-saved">
+
+                    <h2>
+                        Loading Saved Jobs...
+                    </h2>
+
+                </div>
+
+            </div>
+        );
+    }
+
+    // ==============================
+    // PAGE
+    // ==============================
 
     return (
+
         <div className="saved-page">
 
-            {/* Header */}
+            {/* HEADER */}
+
             <div className="saved-header">
 
                 <div>
-                    <h1>Saved Jobs</h1>
+
+                    <h1>
+                        Saved Jobs
+                    </h1>
 
                     <p>
                         Jobs you saved for applying later.
                     </p>
+
                 </div>
 
                 <button
@@ -182,23 +336,31 @@ function SavedJobs() {
                         navigate("/student-dashboard")
                     }
                 >
+
                     <i className="fa-solid fa-arrow-left"></i>
+
                     Dashboard
+
                 </button>
 
             </div>
 
 
-            {/* Empty State */}
-            {savedJobList.length === 0 ? (
+            {/* EMPTY STATE */}
+
+            {savedJobs.length === 0 ? (
 
                 <div className="empty-saved">
 
                     <div className="empty-icon">
+
                         <i className="fa-regular fa-bookmark"></i>
+
                     </div>
 
-                    <h2>No Saved Jobs</h2>
+                    <h2>
+                        No Saved Jobs
+                    </h2>
 
                     <p>
                         You haven't saved any jobs yet.
@@ -211,8 +373,11 @@ function SavedJobs() {
                             navigate("/find-jobs")
                         }
                     >
+
                         <i className="fa-solid fa-magnifying-glass"></i>
+
                         Find Jobs
+
                     </button>
 
                 </div>
@@ -221,103 +386,171 @@ function SavedJobs() {
 
                 <>
 
-                    {/* Saved Jobs Count */}
+                    {/* SAVED JOB COUNT */}
+
                     <div className="saved-count">
 
                         <i className="fa-solid fa-bookmark"></i>
 
-                        {savedJobList.length} Saved Job
-                        {savedJobList.length !== 1 ? "s" : ""}
+                        {savedJobs.length} Saved Job
+                        {savedJobs.length !== 1
+                            ? "s"
+                            : ""}
 
                     </div>
 
 
-                    {/* Saved Jobs Grid */}
+                    {/* SAVED JOBS GRID */}
+
                     <div className="saved-grid">
 
-                        {savedJobList.map((job) => (
+                        {savedJobs.map((job) => (
 
                             <div
                                 className="saved-card"
-                                key={job.id}
+                                key={
+                                    job._id ||
+                                    job.jobId
+                                }
                             >
 
-                                {/* Job Top */}
+                                {/* JOB TOP */}
+
                                 <div className="job-top">
 
                                     <div className="company-icon">
+
                                         <i className="fa-solid fa-building"></i>
+
                                     </div>
 
                                     <button
                                         className="remove-btn"
                                         onClick={() =>
-                                            removeJob(job.id)
+                                            removeJob(job)
                                         }
                                         title="Remove from saved jobs"
                                     >
+
                                         <i className="fa-solid fa-bookmark"></i>
+
                                     </button>
 
                                 </div>
 
 
-                                {/* Job Title */}
-                                <h2>{job.title}</h2>
+                                {/* JOB TITLE */}
 
-                                {/* Company */}
+                                <h2>
+                                    {job.title ||
+                                        job.job}
+                                </h2>
+
+
+                                {/* COMPANY */}
+
                                 <p className="company-name">
-                                    {job.company}
+
+                                    {job.company ||
+                                        "Company not specified"}
+
                                 </p>
 
 
-                                {/* Job Information */}
+                                {/* JOB INFORMATION */}
+
                                 <div className="job-info">
 
                                     <span>
+
                                         <i className="fa-solid fa-location-dot"></i>
-                                        {job.location}
+
+                                        {job.location ||
+                                            "Location not specified"}
+
                                     </span>
 
                                     <span>
+
                                         <i className="fa-solid fa-briefcase"></i>
-                                        {job.type}
+
+                                        {job.type ||
+                                            "Job type not specified"}
+
                                     </span>
 
                                 </div>
 
 
-                                {/* Salary */}
+                                {/* SALARY */}
+
                                 <div className="salary">
 
                                     <i className="fa-solid fa-money-bill-wave"></i>
 
-                                    {job.salary}
+                                    {job.salary ||
+                                        "Salary not specified"}
 
                                 </div>
 
 
-                                {/* Skills */}
+                                {/* SKILLS */}
+
                                 <div className="skills">
 
-                                    {job.skills.map((skill) => (
+                                    {Array.isArray(
+                                        job.skills
+                                    ) ? (
 
-                                        <span key={skill}>
-                                            {skill}
-                                        </span>
+                                        job.skills.map(
+                                            (skill) => (
 
-                                    ))}
+                                                <span
+                                                    key={skill}
+                                                >
+                                                    {skill}
+                                                </span>
+
+                                            )
+                                        )
+
+                                    ) : (
+
+                                        job.skills
+                                            ? job.skills
+                                                .split(",")
+                                                .map(
+                                                    (
+                                                        skill
+                                                    ) => (
+
+                                                        <span
+                                                            key={
+                                                                skill.trim()
+                                                            }
+                                                        >
+                                                            {skill.trim()}
+                                                        </span>
+
+                                                    )
+                                                )
+                                            : null
+
+                                    )}
 
                                 </div>
 
 
-                                {/* Buttons */}
+                                {/* BUTTONS */}
+
                                 <div className="job-actions">
 
                                     <button
                                         className="view-btn"
                                         onClick={() =>
-                                            viewDetails(job)
+                                            viewDetails(
+                                                job
+                                            )
                                         }
                                     >
                                         View Details
@@ -326,7 +559,9 @@ function SavedJobs() {
                                     <button
                                         className="apply-btn"
                                         onClick={() =>
-                                            applyJob(job)
+                                            applyJob(
+                                                job
+                                            )
                                         }
                                     >
                                         Apply Now

@@ -1,141 +1,326 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { API_URL } from "../api";
 import "./Applicants.css";
 
 function Applicants() {
     const navigate = useNavigate();
 
-    const [applicants, setApplicants] = useState([
-        {
-            id: 1,
-            name: "Rahul Kumar",
-            email: "rahul@gmail.com",
-            job: "Software Developer",
-            location: "Hyderabad",
-            skills: "Java, React, JavaScript",
-            appliedDate: "Sep 6, 2026",
-            status: "Under Review"
-        },
-        {
-            id: 2,
-            name: "Priya Sharma",
-            email: "priya@gmail.com",
-            job: "Frontend Developer",
-            location: "Bangalore",
-            skills: "HTML, CSS, React",
-            appliedDate: "Sep 5, 2026",
-            status: "Shortlisted"
-        },
-        {
-            id: 3,
-            name: "Arjun Reddy",
-            email: "arjun@gmail.com",
-            job: "Data Analyst",
-            location: "Hyderabad",
-            skills: "Python, SQL, Tableau",
-            appliedDate: "Sep 4, 2026",
-            status: "Under Review"
-        },
-        {
-            id: 4,
-            name: "Sneha Rao",
-            email: "sneha@gmail.com",
-            job: "Software Developer",
-            location: "Hyderabad",
-            skills: "Java, Spring Boot, SQL",
-            appliedDate: "Sep 3, 2026",
-            status: "Rejected"
-        }
-    ]);
-
+    const [applicants, setApplicants] = useState([]);
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState("All");
+    const [loading, setLoading] = useState(true);
+
+    // Get logged-in recruiter
+    const getCurrentUser = () => {
+        try {
+            const storedUser =
+                localStorage.getItem("currentUser");
+
+            if (!storedUser) {
+                return null;
+            }
+
+            return JSON.parse(storedUser);
+
+        } catch (error) {
+            console.error(
+                "Error reading current user:",
+                error
+            );
+
+            return null;
+        }
+    };
+
+    const currentUser = getCurrentUser();
+
+    const recruiterEmail =
+        currentUser?.email ||
+        currentUser?.user?.email ||
+        "";
+
+    // ==================================================
+    // FETCH RECRUITER APPLICATIONS
+    // ==================================================
 
     useEffect(() => {
-        const savedApplicants = JSON.parse(
-            localStorage.getItem("recruiterApplicants") || "null"
-        );
 
-        if (savedApplicants) {
-            setApplicants(savedApplicants);
+        const fetchApplications = async () => {
+
+            if (!recruiterEmail) {
+                setApplicants([]);
+                setLoading(false);
+                return;
+            }
+
+            try {
+
+                const response = await fetch(
+                    `${API_URL}/api/recruiter-applications/${encodeURIComponent(
+                        recruiterEmail
+                    )}`
+                );
+
+                const data =
+                    await response.json();
+
+                if (
+                    response.ok &&
+                    data.success
+                ) {
+
+                    setApplicants(
+                        data.applications || []
+                    );
+
+                } else {
+
+                    console.error(
+                        "Failed to fetch applications:",
+                        data.message
+                    );
+
+                    setApplicants([]);
+                }
+
+            } catch (error) {
+
+                console.error(
+                    "Error fetching applications:",
+                    error
+                );
+
+                setApplicants([]);
+
+            } finally {
+
+                setLoading(false);
+
+            }
+
+        };
+
+        fetchApplications();
+
+    }, [recruiterEmail]);
+
+
+    // ==================================================
+    // UPDATE APPLICATION STATUS
+    // ==================================================
+
+    const updateApplicantStatus = async (
+        id,
+        status
+    ) => {
+
+        try {
+
+            const response = await fetch(
+                `${API_URL}/api/applications/${id}/status`,
+                {
+                    method: "PUT",
+
+                    headers: {
+                        "Content-Type":
+                            "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        status: status
+                    })
+                }
+            );
+
+            const data =
+                await response.json();
+
+            if (
+                response.ok &&
+                data.success
+            ) {
+
+                setApplicants(
+                    (currentApplicants) =>
+                        currentApplicants.map(
+                            (applicant) =>
+                                applicant._id === id
+                                    ? {
+                                        ...applicant,
+                                        status: status
+                                    }
+                                    : applicant
+                        )
+                );
+
+            } else {
+
+                alert(
+                    data.message ||
+                    "Failed to update applicant status."
+                );
+
+            }
+
+        } catch (error) {
+
+            console.error(
+                "Update status error:",
+                error
+            );
+
+            alert(
+                "Unable to update applicant status."
+            );
+
         }
-    }, []);
 
-    const updateApplicantStatus = (id, status) => {
-        const updatedApplicants = applicants.map((applicant) =>
-            applicant.id === id
-                ? { ...applicant, status }
-                : applicant
-        );
-
-        setApplicants(updatedApplicants);
-
-        localStorage.setItem(
-            "recruiterApplicants",
-            JSON.stringify(updatedApplicants)
-        );
     };
 
-    const handleViewProfile = (applicant) => {
+
+    // ==================================================
+    // VIEW APPLICANT
+    // ==================================================
+
+    const handleViewProfile = (
+        applicant
+    ) => {
+
         alert(
-            `Name: ${applicant.name}\n` +
-            `Email: ${applicant.email}\n` +
-            `Applied For: ${applicant.job}\n` +
-            `Location: ${applicant.location}\n` +
-            `Skills: ${applicant.skills}\n` +
-            `Applied Date: ${applicant.appliedDate}\n` +
-            `Status: ${applicant.status}`
+            `Name: ${applicant.studentName || "N/A"}\n` +
+            `Email: ${applicant.studentEmail || "N/A"}\n` +
+            `Applied For: ${applicant.job || "N/A"}\n` +
+            `Company: ${applicant.company || "N/A"}\n` +
+            `Location: ${applicant.location || "N/A"}\n` +
+            `Applied Date: ${
+                applicant.date
+                    ? new Date(
+                        applicant.date
+                    ).toLocaleDateString(
+                        "en-IN"
+                    )
+                    : "N/A"
+            }\n` +
+            `Status: ${
+                applicant.status || "Applied"
+            }`
         );
+
     };
 
-    const filteredApplicants = applicants.filter((applicant) => {
-        const matchesSearch =
-            applicant.name
-                .toLowerCase()
-                .includes(search.toLowerCase()) ||
-            applicant.job
-                .toLowerCase()
-                .includes(search.toLowerCase()) ||
-            applicant.skills
-                .toLowerCase()
-                .includes(search.toLowerCase());
 
-        const matchesFilter =
-            filter === "All" || applicant.status === filter;
+    // ==================================================
+    // SEARCH + FILTER
+    // ==================================================
 
-        return matchesSearch && matchesFilter;
-    });
+    const filteredApplicants =
+        applicants.filter(
+            (applicant) => {
 
-    const totalApplicants = applicants.length;
+                const name =
+                    applicant.studentName ||
+                    "";
 
-    const underReview = applicants.filter(
-        (applicant) => applicant.status === "Under Review"
-    ).length;
+                const email =
+                    applicant.studentEmail ||
+                    "";
 
-    const shortlisted = applicants.filter(
-        (applicant) => applicant.status === "Shortlisted"
-    ).length;
+                const job =
+                    applicant.job ||
+                    "";
 
-    const rejected = applicants.filter(
-        (applicant) => applicant.status === "Rejected"
-    ).length;
+                const matchesSearch =
+                    name
+                        .toLowerCase()
+                        .includes(
+                            search.toLowerCase()
+                        ) ||
+                    email
+                        .toLowerCase()
+                        .includes(
+                            search.toLowerCase()
+                        ) ||
+                    job
+                        .toLowerCase()
+                        .includes(
+                            search.toLowerCase()
+                        );
+
+                const applicantStatus =
+                    applicant.status ||
+                    "Applied";
+
+                const matchesFilter =
+                    filter === "All" ||
+                    applicantStatus ===
+                    filter;
+
+                return (
+                    matchesSearch &&
+                    matchesFilter
+                );
+
+            }
+        );
+
+
+    // ==================================================
+    // STATISTICS
+    // ==================================================
+
+    const totalApplicants =
+        applicants.length;
+
+    const underReview =
+        applicants.filter(
+            (applicant) =>
+                applicant.status ===
+                "Under Review" ||
+                applicant.status ===
+                "Applied"
+        ).length;
+
+    const shortlisted =
+        applicants.filter(
+            (applicant) =>
+                applicant.status ===
+                "Shortlisted"
+        ).length;
+
+    const rejected =
+        applicants.filter(
+            (applicant) =>
+                applicant.status ===
+                "Rejected"
+        ).length;
+
 
     return (
         <div className="applicants-page">
 
-            {/* Header */}
+            {/* ================= HEADER ================= */}
+
             <div className="applicants-header">
 
                 <div>
+
                     <h1>Applicants</h1>
+
                     <p>
-                        Review and manage candidates who applied for your jobs.
+                        Review and manage candidates
+                        who applied for your jobs.
                     </p>
+
                 </div>
 
                 <button
                     className="back-dashboard-btn"
-                    onClick={() => navigate("/recruiter-dashboard")}
+                    onClick={() =>
+                        navigate(
+                            "/recruiter-dashboard"
+                        )
+                    }
                 >
                     <i className="fa-solid fa-arrow-left"></i>
                     Dashboard
@@ -143,71 +328,123 @@ function Applicants() {
 
             </div>
 
-            {/* Statistics */}
+
+            {/* ================= STATISTICS ================= */}
+
             <div className="applicant-summary">
 
                 <div className="applicant-summary-card">
+
                     <div className="applicant-summary-icon">
                         <i className="fa-solid fa-users"></i>
                     </div>
 
                     <div>
-                        <span>Total Applicants</span>
-                        <strong>{totalApplicants}</strong>
+
+                        <span>
+                            Total Applicants
+                        </span>
+
+                        <strong>
+                            {totalApplicants}
+                        </strong>
+
                     </div>
+
                 </div>
 
+
                 <div className="applicant-summary-card">
+
                     <div className="applicant-summary-icon">
                         <i className="fa-solid fa-clock"></i>
                     </div>
 
                     <div>
-                        <span>Under Review</span>
-                        <strong>{underReview}</strong>
+
+                        <span>
+                            Under Review
+                        </span>
+
+                        <strong>
+                            {underReview}
+                        </strong>
+
                     </div>
+
                 </div>
 
+
                 <div className="applicant-summary-card">
+
                     <div className="applicant-summary-icon">
                         <i className="fa-solid fa-star"></i>
                     </div>
 
                     <div>
-                        <span>Shortlisted</span>
-                        <strong>{shortlisted}</strong>
+
+                        <span>
+                            Shortlisted
+                        </span>
+
+                        <strong>
+                            {shortlisted}
+                        </strong>
+
                     </div>
+
                 </div>
 
+
                 <div className="applicant-summary-card">
+
                     <div className="applicant-summary-icon">
                         <i className="fa-solid fa-circle-xmark"></i>
                     </div>
 
                     <div>
-                        <span>Rejected</span>
-                        <strong>{rejected}</strong>
+
+                        <span>
+                            Rejected
+                        </span>
+
+                        <strong>
+                            {rejected}
+                        </strong>
+
                     </div>
+
                 </div>
 
             </div>
 
-            {/* Applicants Container */}
+
+            {/* ================= APPLICANTS CONTAINER ================= */}
+
             <div className="applicants-container">
 
                 <div className="applicants-container-header">
 
                     <div>
-                        <h2>Candidate Applications</h2>
+
+                        <h2>
+                            Candidate Applications
+                        </h2>
+
                         <p>
-                            {filteredApplicants.length} applicants found
+                            {filteredApplicants.length}{" "}
+                            applicants found
                         </p>
+
                     </div>
+
 
                     <div className="applicant-controls">
 
                         {/* Search */}
+
                         <div className="applicant-search">
+
                             <i className="fa-solid fa-magnifying-glass"></i>
 
                             <input
@@ -215,156 +452,278 @@ function Applicants() {
                                 placeholder="Search applicants..."
                                 value={search}
                                 onChange={(e) =>
-                                    setSearch(e.target.value)
+                                    setSearch(
+                                        e.target.value
+                                    )
                                 }
                             />
+
                         </div>
 
+
                         {/* Filter */}
+
                         <select
                             value={filter}
                             onChange={(e) =>
-                                setFilter(e.target.value)
+                                setFilter(
+                                    e.target.value
+                                )
                             }
                         >
-                            <option value="All">All Status</option>
+
+                            <option value="All">
+                                All Status
+                            </option>
+
+                            <option value="Applied">
+                                Applied
+                            </option>
+
                             <option value="Under Review">
                                 Under Review
                             </option>
+
                             <option value="Shortlisted">
                                 Shortlisted
                             </option>
+
                             <option value="Rejected">
                                 Rejected
                             </option>
+
                         </select>
 
                     </div>
 
                 </div>
 
-                {/* Applicant List */}
+
+                {/* ================= APPLICANT LIST ================= */}
+
                 <div className="applicants-list">
 
-                    {filteredApplicants.length === 0 ? (
+                    {loading ? (
 
                         <div className="no-applicants">
+
+                            <i className="fa-solid fa-spinner"></i>
+
+                            <h3>
+                                Loading Applicants...
+                            </h3>
+
+                        </div>
+
+                    ) : filteredApplicants.length === 0 ? (
+
+                        <div className="no-applicants">
+
                             <i className="fa-solid fa-users"></i>
-                            <h3>No Applicants Found</h3>
+
+                            <h3>
+                                No Applicants Found
+                            </h3>
+
                             <p>
-                                Try changing your search or filter.
+                                No candidates have applied
+                                for your jobs yet.
                             </p>
+
                         </div>
 
                     ) : (
 
-                        filteredApplicants.map((applicant) => (
+                        filteredApplicants.map(
+                            (applicant) => {
 
-                            <div
-                                className="applicant-card"
-                                key={applicant.id}
-                            >
+                                const applicantStatus =
+                                    applicant.status ||
+                                    "Applied";
 
-                                {/* Avatar */}
-                                <div className="applicant-avatar">
-                                    <i className="fa-solid fa-user"></i>
-                                </div>
+                                return (
 
-                                {/* Information */}
-                                <div className="applicant-info">
+                                    <div
+                                        className="applicant-card"
+                                        key={
+                                            applicant._id
+                                        }
+                                    >
 
-                                    <h3>{applicant.name}</h3>
+                                        {/* Avatar */}
 
-                                    <p className="applicant-email">
-                                        <i className="fa-solid fa-envelope"></i>
-                                        {applicant.email}
-                                    </p>
+                                        <div className="applicant-avatar">
 
-                                    <p className="applicant-job">
-                                        Applied for:
-                                        <strong>
-                                            {applicant.job}
-                                        </strong>
-                                    </p>
+                                            <i className="fa-solid fa-user"></i>
 
-                                    <div className="applicant-details">
+                                        </div>
 
-                                        <span>
-                                            <i className="fa-solid fa-location-dot"></i>
-                                            {applicant.location}
-                                        </span>
 
-                                        <span>
-                                            <i className="fa-solid fa-code"></i>
-                                            {applicant.skills}
-                                        </span>
+                                        {/* Information */}
 
-                                        <span>
-                                            <i className="fa-solid fa-calendar"></i>
-                                            {applicant.appliedDate}
-                                        </span>
+                                        <div className="applicant-info">
+
+                                            <h3>
+                                                {
+                                                    applicant.studentName ||
+                                                    "Student"
+                                                }
+                                            </h3>
+
+
+                                            <p className="applicant-email">
+
+                                                <i className="fa-solid fa-envelope"></i>
+
+                                                {
+                                                    applicant.studentEmail ||
+                                                    "Email not available"
+                                                }
+
+                                            </p>
+
+
+                                            <p className="applicant-job">
+
+                                                Applied for:
+
+                                                <strong>
+                                                    {
+                                                        applicant.job ||
+                                                        "Job"
+                                                    }
+                                                </strong>
+
+                                            </p>
+
+
+                                            <div className="applicant-details">
+
+                                                <span>
+
+                                                    <i className="fa-solid fa-location-dot"></i>
+
+                                                    {
+                                                        applicant.location ||
+                                                        "Location not available"
+                                                    }
+
+                                                </span>
+
+
+                                                <span>
+
+                                                    <i className="fa-solid fa-calendar"></i>
+
+                                                    {
+                                                        applicant.date
+                                                            ? new Date(
+                                                                applicant.date
+                                                            ).toLocaleDateString(
+                                                                "en-IN",
+                                                                {
+                                                                    day: "2-digit",
+                                                                    month: "short",
+                                                                    year: "numeric"
+                                                                }
+                                                            )
+                                                            : "Date not available"
+                                                    }
+
+                                                </span>
+
+                                            </div>
+
+                                        </div>
+
+
+                                        {/* Status */}
+
+                                        <div
+                                            className={`applicant-status ${applicantStatus
+                                                .toLowerCase()
+                                                .replace(
+                                                    " ",
+                                                    "-"
+                                                )}`}
+                                        >
+
+                                            {applicantStatus}
+
+                                        </div>
+
+
+                                        {/* Actions */}
+
+                                        <div className="applicant-actions">
+
+                                            <button
+                                                className="view-profile-btn"
+                                                onClick={() =>
+                                                    handleViewProfile(
+                                                        applicant
+                                                    )
+                                                }
+                                            >
+
+                                                <i className="fa-solid fa-eye"></i>
+
+                                                View
+
+                                            </button>
+
+
+                                            {applicantStatus !==
+                                                "Shortlisted" && (
+
+                                                <button
+                                                    className="shortlist-btn"
+                                                    onClick={() =>
+                                                        updateApplicantStatus(
+                                                            applicant._id,
+                                                            "Shortlisted"
+                                                        )
+                                                    }
+                                                >
+
+                                                    <i className="fa-solid fa-star"></i>
+
+                                                    Shortlist
+
+                                                </button>
+
+                                            )}
+
+
+                                            {applicantStatus !==
+                                                "Rejected" && (
+
+                                                <button
+                                                    className="reject-btn"
+                                                    onClick={() =>
+                                                        updateApplicantStatus(
+                                                            applicant._id,
+                                                            "Rejected"
+                                                        )
+                                                    }
+                                                >
+
+                                                    <i className="fa-solid fa-xmark"></i>
+
+                                                    Reject
+
+                                                </button>
+
+                                            )}
+
+                                        </div>
 
                                     </div>
 
-                                </div>
+                                );
 
-                                {/* Status */}
-                                <div
-                                    className={`applicant-status ${applicant.status
-                                        .toLowerCase()
-                                        .replace(" ", "-")}`}
-                                >
-                                    {applicant.status}
-                                </div>
-
-                                {/* Actions */}
-                                <div className="applicant-actions">
-
-                                    <button
-                                        className="view-profile-btn"
-                                        onClick={() =>
-                                            handleViewProfile(applicant)
-                                        }
-                                    >
-                                        <i className="fa-solid fa-eye"></i>
-                                        View
-                                    </button>
-
-                                    {applicant.status !== "Shortlisted" && (
-                                        <button
-                                            className="shortlist-btn"
-                                            onClick={() =>
-                                                updateApplicantStatus(
-                                                    applicant.id,
-                                                    "Shortlisted"
-                                                )
-                                            }
-                                        >
-                                            <i className="fa-solid fa-star"></i>
-                                            Shortlist
-                                        </button>
-                                    )}
-
-                                    {applicant.status !== "Rejected" && (
-                                        <button
-                                            className="reject-btn"
-                                            onClick={() =>
-                                                updateApplicantStatus(
-                                                    applicant.id,
-                                                    "Rejected"
-                                                )
-                                            }
-                                        >
-                                            <i className="fa-solid fa-xmark"></i>
-                                            Reject
-                                        </button>
-                                    )}
-
-                                </div>
-
-                            </div>
-
-                        ))
+                            }
+                        )
 
                     )}
 

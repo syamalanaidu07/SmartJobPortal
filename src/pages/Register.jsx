@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { API_URL } from "../api";
 import "./Register.css";
 
 function Register() {
@@ -16,7 +17,7 @@ function Register() {
 
         try {
             const response = await fetch(
-                "http://localhost:5000/api/register",
+                `${API_URL}/api/register`,
                 {
                     method: "POST",
                     headers: {
@@ -106,9 +107,11 @@ function Register() {
 
                         {/* Full Name */}
                         <div className="auth-input">
+
                             <label>Full Name</label>
 
                             <div className="input-wrapper">
+
                                 <i className="fa-solid fa-user"></i>
 
                                 <input
@@ -120,14 +123,18 @@ function Register() {
                                     }
                                     required
                                 />
+
                             </div>
+
                         </div>
 
                         {/* Email */}
                         <div className="auth-input">
+
                             <label>Email</label>
 
                             <div className="input-wrapper">
+
                                 <i className="fa-solid fa-envelope"></i>
 
                                 <input
@@ -139,14 +146,18 @@ function Register() {
                                     }
                                     required
                                 />
+
                             </div>
+
                         </div>
 
                         {/* Username */}
                         <div className="auth-input">
+
                             <label>Username</label>
 
                             <div className="input-wrapper">
+
                                 <i className="fa-solid fa-at"></i>
 
                                 <input
@@ -158,14 +169,18 @@ function Register() {
                                     }
                                     required
                                 />
+
                             </div>
+
                         </div>
 
                         {/* Password */}
                         <div className="auth-input">
+
                             <label>Password</label>
 
                             <div className="input-wrapper">
+
                                 <i className="fa-solid fa-lock"></i>
 
                                 <input
@@ -177,14 +192,18 @@ function Register() {
                                     }
                                     required
                                 />
+
                             </div>
+
                         </div>
 
                         {/* Register As */}
                         <div className="auth-input">
+
                             <label>Register As</label>
 
                             <div className="input-wrapper">
+
                                 <i className="fa-solid fa-users"></i>
 
                                 <select
@@ -194,6 +213,7 @@ function Register() {
                                     }
                                     required
                                 >
+
                                     <option value="">
                                         Select your role
                                     </option>
@@ -205,8 +225,11 @@ function Register() {
                                     <option value="recruiter">
                                         Recruiter
                                     </option>
+
                                 </select>
+
                             </div>
+
                         </div>
 
                         {/* Button */}
@@ -224,8 +247,13 @@ function Register() {
                     </div>
 
                     <p className="auth-switch">
+
                         Already have an account?
-                        <a href="/login"> Login</a>
+
+                        <a href="/login">
+                            {" "}Login
+                        </a>
+
                     </p>
 
                 </div>
